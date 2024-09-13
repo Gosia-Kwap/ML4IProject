@@ -8,9 +8,9 @@ import dateutil
 
 def data_to_csv(data, type):
     if type == "raw":
-        file_path = f'./data/raw/raw_data.csv'
+        file_path = f'../data/raw/raw_data.csv'
     elif type == "processed":
-        file_path = f'./data/processed/processed_data.csv'
+        file_path = f'../data/processed/processed_data.csv'
         
     data.to_csv(file_path, index=False)
 
@@ -80,7 +80,6 @@ def correlation_matrix(df, station_id):
     plt.tight_layout()  
     plt.show()
 
-
 def overtime_change(df):
     hourly_mean = df.groupby('timestamp_measured').mean(numeric_only=True).reset_index()
 
@@ -103,6 +102,10 @@ def overtime_change(df):
 
     # Adjust the layout and show the plot
     plt.tight_layout()
+    plt.show()
+
+def histograms(data):
+    data.hist(bins=50, figsize=(20,15))
     plt.show()
 
 if __name__ == "__main__":
@@ -130,7 +133,9 @@ if __name__ == "__main__":
     csv_processed_data = data_to_csv(tidy_data, "processed")
 
     #print(tidy_data)
-    overtime_change(tidy_data)
+    #overtime_change(tidy_data)
+    
+    histograms(tidy_data.select_dtypes(include=np.number))
 
     # Look at features
     #correlation_matrix(tidy_data, station_ids)
