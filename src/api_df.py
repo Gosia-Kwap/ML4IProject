@@ -129,7 +129,7 @@ if __name__ == "__main__":
     tidy_data = clean_data(data)
 
     # Data in csv
-    csv_raw_data = data_to_csv(data, "raw")
+    #csv_raw_data = data_to_csv(data, "raw")
     csv_processed_data = data_to_csv(tidy_data, "processed")
 
     #print(tidy_data)
@@ -139,6 +139,6 @@ if __name__ == "__main__":
 
     # Look at features
     #correlation_matrix(tidy_data, station_ids)
-
+    
     
     
