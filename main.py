@@ -10,8 +10,8 @@ import numpy as np
 
 def main():
     station_ids = ['NL10636', 'NL10639']
-    start_time = '2024-09-09T09:00:00'
-    end_time = '2024-09-19T09:00:00'
+    start_time = '2023-09-09T09:00:00'
+    end_time = '2024-10-09T09:00:00'
 
     loader = Load()
     visualize = Visualize()
@@ -27,17 +27,20 @@ def main():
     
     # Clean data
     tidy_data = preprocess.clean_data(data)
+    #print(tidy_data)
 
     # Data in csv
     loader.data_to_csv(data, "raw")
     loader.data_to_csv(tidy_data, "processed")
 
-    visualize.overtime_change(tidy_data)
+    #visualize.overtime_change(tidy_data)
     
-    visualize.histograms(tidy_data.select_dtypes(include=np.number))
+    #visualize.histograms(tidy_data.select_dtypes(include=np.number))
 
     # Look at features
-    visualize.correlation_matrix(tidy_data, station_ids)
+    #visualize.correlation_matrix(tidy_data, station_ids)
+
+    visualize.a_plot_overtime(tidy_data, station_ids)
 
 if __name__ == "__main__":
     main()
