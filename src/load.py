@@ -1,5 +1,6 @@
 
-from datetime import timedelta
+from datetime import timedelta, datetime
+import io
 import dateutil 
 import requests
 import time
@@ -69,7 +70,7 @@ class Load():
         raise requests.exceptions.RequestException(f"Failed to retrieve data for station {station_id} after {max_retries} attempts.")
 
 
-    def get_data(self, station_id, start_time, end_time):
+    def get_pollution_data(self, station_id, start_time, end_time):
         all_data = []
         current_start = dateutil.parser.parse(start_time)
         end_time = dateutil.parser.parse(end_time)
@@ -80,4 +81,57 @@ class Load():
             all_data.extend(data)
             current_start = next_end + timedelta(days=1)
         return pd.json_normalize(all_data)
+ 
+    def _is_numeric_line(self,line):
+            parts = line.split(',')
+            return all(part.strip().replace('.', '', 1).isdigit() for part in parts if part.strip())
+
+    def _txt_to_df(self,txt_file):
+        start_idx = None
+        lines = txt_file.splitlines()
+
+        for i, line in enumerate(lines):
+            if self._is_numeric_line(line):
+                start_idx = i - 1
+                break
+        df = pd.read_csv(io.StringIO("\n".join(lines[start_idx:])), sep=',')
+
+        return df
+
+    def get_weather_data(self, station_id, start_date, end_date):
+
+        url = "https://www.daggegevens.knmi.nl/klimatologie/daggegevens"
+
+        # start_date_str = start_date.strftime('%Y%m%d')
+        start_date_str = datetime.fromisoformat(start_date).strftime('%Y-%m-%d')
+        end_date_str =  datetime.fromisoformat(end_date).strftime('%Y-%m-%d')
+        
+        params = {
+            'start': start_date_str,      
+            'end': end_date_str,          
+            'vars': 'ALL',          
+            'stns': station_id,           
+            'fmt': 'csv',                 
+        }
+
+        response = requests.post(url, data=params)
+
+        if response.status_code == 200:
+            print(f"Data successfully retrieved for station {station_id} from {start_date_str} to {end_date_str}")        
+            df = self._txt_to_df(response.text)
+            return df
+        else:
+            raise KeyError(f"Failed to retrieve data: {response.status_code}")
+
+    def merge_data(self, pollution_data, weather_data):
+        df_pollution = pollution_data.groupby('timestamp_measured').mean(numeric_only=True).reset_index()
+        df_pollution['timestamp_measured'] = pd.to_datetime(df_pollution['timestamp_measured'])
+
+        pollution_daily_mean = df_pollution.groupby(pd.Grouper(key='timestamp_measured', freq='D')).mean().reset_index()
+
+        pollution_daily_mean['date'] = pd.to_datetime(pollution_daily_mean['timestamp_measured']).dt.date
+        
+        weather_data['date'] = pd.to_datetime(weather_data['YYYYMMDD'], format='%Y%m%d').dt.date
     
+        merged_df = pd.merge(pollution_daily_mean, weather_data, on='date', how='inner')
+        return merged_df   
