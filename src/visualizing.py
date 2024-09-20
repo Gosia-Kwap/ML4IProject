@@ -3,6 +3,7 @@ import seaborn as sns
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+import matplotlib.patches as mpatches
 
 
 class Visualize():
@@ -78,8 +79,7 @@ class Visualize():
         
         # First plot spans the top row (Hourly NO2 concentration by day of the week)
         ax0 = fig.add_subplot(gs[0])
-        sns.lineplot(x='hour', y='NO2', hue='day', data=df_all, ax=ax0,
-                    errorbar='sd', palette="Reds", legend=False)
+        sns.lineplot(x='hour', y='NO2', hue='day', data=df_all, ax=ax0, palette="Reds", legend=False)
         ax0.set_title('NO₂ Concentration by Hour and Day of the Week')
         ax0.set_xlabel('Hour')
         ax0.set_ylabel('NO₂ (µg/m³)')
@@ -96,7 +96,7 @@ class Visualize():
 
         # Bottom-left graph: Overall hourly variation
         ax_bottom1 = fig.add_subplot(gs_bottom[0, 0])
-        sns.lineplot(x='hour', y='NO2', data=df_all, ax=ax_bottom1, errorbar='sd', color="red")
+        sns.lineplot(x='hour', y='NO2', data=df_all, ax=ax_bottom1, color="red")
         ax_bottom1.set_title('Hourly Variation of NO₂')
         ax_bottom1.set_xlabel('Hour')
         ax_bottom1.set_ylabel('NO₂ (µg/m³)')
@@ -105,7 +105,7 @@ class Visualize():
 
         # Bottom-middle graph: Monthly variation
         ax_bottom2 = fig.add_subplot(gs_bottom[0, 1])
-        sns.lineplot(x='month', y='NO2', data=df_all, ax=ax_bottom2, errorbar='sd', color="red")
+        sns.lineplot(x='month', y='NO2', data=df_all, ax=ax_bottom2,  color="red")
         ax_bottom2.set_title('Monthly Variation of NO₂')
         ax_bottom2.set_xlabel('Month')
         ax_bottom2.set_ylabel('NO₂ (µg/m³)')
@@ -115,7 +115,7 @@ class Visualize():
 
         # Bottom-right graph: Weekly variation
         ax_bottom3 = fig.add_subplot(gs_bottom[0, 2])
-        sns.lineplot(x='day', y='NO2', data=df_all, ax=ax_bottom3, errorbar='sd', color="red")
+        sns.lineplot(x='day', y='NO2', data=df_all, ax=ax_bottom3, color="red")
         ax_bottom3.set_title('Weekly Variation of NO₂')
         ax_bottom3.set_xlabel('Weekday')
         ax_bottom3.set_ylabel('NO₂ (µg/m³)')
@@ -129,64 +129,65 @@ class Visualize():
         # Show the plot
         plt.show()
 
-    def a_plot_overtime(self, data, stations):
+    def get_season(self, month):
+        if month in [12, 1, 2]:
+            return 'Winter'
+        elif month in [3, 4, 5]:
+            return 'Spring'
+        elif month in [6, 7, 8]:
+            return 'Summer'
+        else:
+            return 'Fall'
+    
+
+    def a_plot_overtime(self, data, pollutant):
         df_all = data.groupby('timestamp_measured').mean(numeric_only=True).reset_index()
 
         # Convert the timestamp column to datetime
         df_all['timestamp_measured'] = pd.to_datetime(df_all['timestamp_measured'])
         
         # Extract time components from the datetime column
-        df_all['hour'] = df_all['timestamp_measured'].dt.hour
         df_all['day'] = df_all['timestamp_measured'].dt.dayofweek
         df_all['month'] = df_all['timestamp_measured'].dt.month
-        
-        # Create a mapping for the days of the week in Dutch
-        day_labels = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
-        df_all['day_name'] = df_all['day'].map({i: day_labels[i] for i in range(7)})
-        
-        # Set up the FacetGrid to plot the hourly NO2 concentration by day of the week
-        g = sns.FacetGrid(df_all, col='day_name', col_wrap=7, height=3, aspect=1.2, sharey=True)
-        g.map(sns.lineplot, 'hour', 'NO2', ci='sd', color='red')
-        
-        # Customize the labels and titles to match the image
-        g.set_axis_labels("hour", "NO₂")
-        g.set_titles(col_template="{col_name}")
-        g.set(xticks=[0, 6, 12, 18, 23])
-        g.fig.subplots_adjust(top=0.9)
-        
-        # Add a common title for the top part
-        plt.subplots_adjust(hspace=0.4)  # Adjust vertical spacing
-        plt.show()
 
-        # Bottom part: Monthly and Weekly variation plots (optional, if you still need them)
-        fig, axs = plt.subplots(1, 3, figsize=(12, 4))
+        # Define colors for the seasons
+        season_colors = {'Winter': 'blue', 'Spring': 'green', 'Summer': 'yellow', 'Fall': 'coral'}
 
-        # Bottom-left graph: Overall hourly variation
-        sns.lineplot(x='hour', y='NO2', data=df_all, ax=axs[0], errorbar='sd', color="red")
-        axs[0].set_title('Hourly Variation of NO₂')
-        axs[0].set_xlabel('Hour')
-        axs[0].set_ylabel('NO₂ (µg/m³)')
-        axs[0].set_xticks([0, 6, 12, 18, 23])
+        # Create a 1x3 subplot layout
+        fig, axs = plt.subplots(1, 2, figsize=(12, 4))
+
+        # Plot for Monthly variation with background shading based on the season
+        for month in range(1, 13):
+            season = self.get_season(month)
+            axs[0].axvspan(month - 0.5, month + 0.5, facecolor=season_colors[season], alpha=0.3)
+
+        # Plot the Monthly variation of the pollutant
+        sns.lineplot(x='month', y=pollutant, data=df_all, ax=axs[0], errorbar = None, color="red")
+        axs[0].set_title(f'Monthly Variation of {pollutant}')
+        axs[0].set_xlabel('Month')
+        axs[0].set_ylabel(f'{pollutant} (µg/m³)')
+        axs[0].set_xticks(range(1, 13))
+        axs[0].set_xticklabels(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
+        axs[0].tick_params(axis='x', rotation=90)
         axs[0].grid(True)
 
-        # Bottom-middle graph: Monthly variation
-        sns.lineplot(x='month', y='NO2', data=df_all, ax=axs[1], errorbar='sd', color="red")
-        axs[1].set_title('Monthly Variation of NO₂')
-        axs[1].set_xlabel('Month')
-        axs[1].set_ylabel('NO₂ (µg/m³)')
-        axs[1].set_xticks(range(1, 13))
-        axs[1].set_xticklabels(['j', 'f', 'm', 'a', 'm', 'j', 'j', 'a', 's', 'o', 'n', 'd'])
+        # Plot the Weekly variation of the pollutant
+        sns.lineplot(x='day', y=pollutant, data=df_all, ax=axs[1], errorbar = None, color="red")
+        axs[1].set_title(f'Weekly Variation of {pollutant}')
+        axs[1].set_xlabel('Weekday')
+        axs[1].set_ylabel(f'{pollutant} (µg/m³)')
+        axs[1].set_xticks(range(7))
+        axs[1].set_xticklabels(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
         axs[1].grid(True)
-
-        # Bottom-right graph: Weekly variation
-        sns.lineplot(x='day', y='NO2', data=df_all, ax=axs[2], errorbar='sd', color="red")
-        axs[2].set_title('Weekly Variation of NO₂')
-        axs[2].set_xlabel('Weekday')
-        axs[2].set_ylabel('NO₂ (µg/m³)')
-        axs[2].set_xticks(range(7))
-        axs[2].set_xticklabels(['mo', 'tu', 'wed', 'thu','fri','sat','sun'])
-        axs[2].grid(True)
 
         # Adjust layout to prevent overlap
         plt.tight_layout()
+
+        # Add legend for seasons, placing it in the first axis and outside the plot
+        handles = [mpatches.Patch(color=color, label=season) for season, color in season_colors.items()]
+        axs[0].legend(handles=handles, title="Seasons", loc='upper center', bbox_to_anchor=(0.5, -0.15), ncol=4)
+
+
+
+        # Show the plot without any unnecessary warnings or errors
         plt.show()
