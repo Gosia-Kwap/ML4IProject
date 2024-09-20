@@ -6,14 +6,16 @@ import requests
 import time
 import pandas as pd
 import os
+
+
 class Load():
         
-    def data_to_csv(self, data, type):
+    def data_to_csv(self, data, type, name: str = 'data'):
         if type == "raw":
-            file_path = (os.getcwd() + "/data/raw/raw_data.csv")
+            file_path = (os.getcwd() + f"/data/raw/{name}.csv")
 
         elif type == "processed":
-             file_path = (os.getcwd() + "/data/processed/processed_data.csv")
+             file_path = (os.getcwd() + f"/data/processed/{name}.csv")
    
         data.to_csv(file_path, index=False)
 

@@ -38,7 +38,7 @@ def main():
     #load.data_to_csv(data, "raw")
     load.data_to_csv(data, "raw")
     load.data_to_csv(pollution_data, "processed")
-    #all_data.to_csv('./data/processed/merged/merged.csv', index=False)
+    all_data.to_csv('./data/processed/merged/merged.csv', index=False)
 
 
     #visualize.overtime_change(tidy_data)
