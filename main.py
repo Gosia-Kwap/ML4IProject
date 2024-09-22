@@ -12,7 +12,7 @@ def main():
     weth_station_id = "260" # De Bilt Utrecht station
     station_ids = ['NL10636', 'NL10639']
     start_time = '2023-09-09T09:00:00'
-    end_time = '2024-09-09T09:00:00'
+    end_time = '1990-09-09T09:00:00'
 
     
     load = Load()
