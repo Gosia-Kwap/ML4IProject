@@ -10,7 +10,7 @@ import numpy as np
 
 def main():
     weth_station_id = "260" # De Bilt Utrecht station
-    station_ids = ['NL10636', 'NL10639']
+    station_ids = ['NL10636', 'NL10639', 'NL10643']
     start_time = '2023-09-09T09:00:00'
     end_time = '1990-09-09T09:00:00'
 
@@ -42,7 +42,7 @@ def main():
     #load.data_to_csv(data, "raw")
     #load.data_to_csv(data, "raw")
     #load.data_to_csv(pollution_data, "processed")
-    #all_data.to_csv('./data/processed/merged/merged.csv', index=False)
+    all_data.to_csv('./data/processed/merged/merged.csv', index=False)
 
 
     #visualize.overtime_change(tidy_data)
