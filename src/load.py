@@ -9,6 +9,8 @@ import os
 
 
 class Load():
+    def __init__(self):
+        pass
         
     def data_to_csv(self, data, type, name: str = 'data'):
         if type == "raw":
@@ -19,7 +21,7 @@ class Load():
    
         data.to_csv(file_path, index=False)
 
-    def _get_station_info(self, station_id, start_time, end_time, max_retries=20):
+    def _get_station_info(self, station_id: str, start_time: str, end_time: str, max_retries: int =20):
         gateway_url = "https://api.luchtmeetnet.nl"
         url = f"{gateway_url}/open_api/measurements?station_number={station_id}&formula=&page=&order_by=timestamp_measured&order_direction=desc&end={end_time}&start={start_time}"
 
@@ -72,7 +74,7 @@ class Load():
         raise requests.exceptions.RequestException(f"Failed to retrieve data for station {station_id} after {max_retries} attempts.")
 
 
-    def get_pollution_data(self, station_id, start_time, end_time):
+    def get_pollution_data(self, station_id: str, start_time: str, end_time: str):
         all_data = []
         current_start = dateutil.parser.parse(start_time)
         end_time = dateutil.parser.parse(end_time)
@@ -84,11 +86,11 @@ class Load():
             current_start = next_end + timedelta(days=1)
         return pd.json_normalize(all_data)
  
-    def _is_numeric_line(self,line):
+    def _is_numeric_line(self,line: str):
             parts = line.split(',')
             return all(part.strip().replace('.', '', 1).isdigit() for part in parts if part.strip())
 
-    def _txt_to_df(self,txt_file):
+    def _txt_to_df(self,txt_file: str):
         start_idx = None
         lines = txt_file.splitlines()
 
@@ -100,7 +102,7 @@ class Load():
 
         return df
 
-    def get_weather_data(self, station_id, start_date, end_date):
+    def get_weather_data(self, station_id: int, start_date: str, end_date: str):
 
         url = "https://www.daggegevens.knmi.nl/klimatologie/daggegevens"
 
@@ -125,7 +127,7 @@ class Load():
         else:
             raise KeyError(f"Failed to retrieve data: {response.status_code}")
 
-    def merge_data(self, pollution_data, weather_data):
+    def merge_data(self, pollution_data: pd.DataFrame, weather_data: pd. DataFrame):
         df_pollution = pollution_data.groupby('timestamp_measured').mean(numeric_only=True).reset_index()
         df_pollution['timestamp_measured'] = pd.to_datetime(df_pollution['timestamp_measured'])
 
