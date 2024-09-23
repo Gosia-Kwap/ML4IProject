@@ -22,33 +22,28 @@ def main():
     data = pd.DataFrame()
     for station_id in station_ids:
 
-        # Station's info from api -> in json
+        
         data_station = load.get_pollution_data(station_id, start_time, end_time)
-        # Single data frame with all data
         data = pd.concat([data_station, data], ignore_index = True)
     
     # Clean data
     pollution_data = preprocess.clean_data(data)
 
-    #pollution_data=pd.read_csv('data/processed/processed_data.csv')
 
     # Merge into one dataset
     all_data = load.merge_data(pollution_data, weather_data)
     
-    # Data in csv
-    #load.data_to_csv(data, "raw")
-    #load.data_to_csv(data, "raw")
-    #load.data_to_csv(pollution_data, "processed")
-    all_data.to_csv('./data/processed/merged/30y_merged.csv', index=False)
-    print(all_data)
+    # Feature engineering
     processed_data = preprocess.feature_engineering_pipeline(all_data)
-    print(processed_data)
-    train, eval, test = preprocess.split(processed_data)
-    print(train)
-    standardized_data = preprocess.standardize(train)
-    print(standardized_data)
 
-    # print(processed_data)
+    # Data in csv
+    load.data_to_csv(all_data, "raw")
+    load.data_to_csv(processed_data, "processed")
+
+    # Splitting and normalizing
+    train, eval, test = preprocess.split(processed_data)
+    standardized_data = preprocess.standardize(train)
+
 
 if __name__ == "__main__":
     main()
