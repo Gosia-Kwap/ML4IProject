@@ -3,7 +3,7 @@ import holidays
 import numpy as np
 from scipy import stats
 
-class Preprocesing():
+class Preprocessing():
     def __init__(self):
         pass
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):

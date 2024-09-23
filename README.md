@@ -1,8 +1,15 @@
-# ML4IProject
-Project for course Machine Learning for Industry
+# Monitoring and Forecasting Air Pollution in Utrecht using Machine Learning
 
-## Data collecetion pipeline
+This is the repository for air pollution forecasting for the Machine Learning for Industry course. 
+For now, this repository only includes the data collection and data preprocessing part of the project.
+In the future, model training, evaluation, deployment, the results, and the conclusion of the project can be found here. 
 
-1. Collect data from the tree stations in Utrecht
-2. Train model on all data points (each set of 3 days for a given time frame is a separate datapoint for all stations)
-3. The model will then be fed average from all three staions and make a prediction for the whole city. In case the stakeholders would be interested in a more local results, the model can be changed to make predictions based on results from each station. This might however, impart the performance, as some stations do not have information on all polutants.
+Using API's, the data has been collected from two governmental websites (RIVM and KNMI). This data was merged into one dataset to do feature engineering. 
+Some additional features were created and the correlation between the final features was inspected, resulting in the removal of highly correlated features. 
+Lagging features and rolling average features were added for more accurate prediction
+Standardization was applied to the data to ensure fixed ranges of the data. 
+
+## Instructions:
+
+In the main, the weather stations that measure the pollutants and the weather can be adjusted. For now, these are set to measure the data for Utrecht. The period for which the model will be trained on can be adjusted too. The train, evaluation, and test set split as default is set to 70%, 20%, 10%.
+
