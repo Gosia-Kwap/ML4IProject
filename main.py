@@ -10,7 +10,7 @@ import numpy as np
 def main():
     weth_station_id = "260" # De Bilt Utrecht station
     station_ids = ['NL10636', 'NL10639', 'NL10643']
-    start_time = '2024-09-09T09:00:00'
+    start_time = '2020-09-09T09:00:00'
     end_time = '2024-10-09T09:00:00'
 
     
