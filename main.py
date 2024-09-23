@@ -10,7 +10,7 @@ import numpy as np
 def main():
     weth_station_id = "260" # De Bilt Utrecht station
     station_ids = ['NL10636', 'NL10639', 'NL10643']
-    start_time = '2023-09-09T09:00:00'
+    start_time = '2024-09-09T09:00:00'
     end_time = '2024-10-09T09:00:00'
 
     
@@ -39,10 +39,16 @@ def main():
     #load.data_to_csv(data, "raw")
     #load.data_to_csv(data, "raw")
     #load.data_to_csv(pollution_data, "processed")
-    all_data.to_csv('./data/processed/merged/merged.csv', index=False)
-
-    processed_data = preprocess.preprocessing_pipeline(all_data)
+    all_data.to_csv('./data/processed/merged/30y_merged.csv', index=False)
+    print(all_data)
+    processed_data = preprocess.feature_engineering_pipeline(all_data)
     print(processed_data)
+    train, eval, test = preprocess.split(processed_data)
+    print(train)
+    standardized_data = preprocess.standardize(train)
+    print(standardized_data)
+
+    # print(processed_data)
 
 if __name__ == "__main__":
     main()

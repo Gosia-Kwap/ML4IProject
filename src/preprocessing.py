@@ -6,9 +6,29 @@ from scipy import stats
 class Preprocesing():
     def __init__(self):
         pass
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
+        try:
+            train + eval + test == 100
+        except:
+            raise ValueError("The train, eval and test percentages don't add up to 100")
+        rows = len(df)
+        train_idx = int(train/100 * rows)
+        eval_size = int((eval)/100 * rows)
+        eval_idx = train_idx + eval_size
+        train_df = df[: train_idx]
+        eval_df = df[train_idx:eval_idx]
+        test_df = df[eval_idx:]
+        return train_df, eval_df, test_df
 
-    def normalize(self, data: pd.DataFrame):
-        pass
+    def standardize(self, df: pd.DataFrame):
+            numeric_cols = df.select_dtypes(include=[np.number]).columns
+            df[numeric_cols] = df[numeric_cols].astype(float)
+            
+            numeric_df = df.loc[:, numeric_cols]
+            standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
+
+            df.loc[:, numeric_cols] = standardized_df
+            return df
     
     def clean_data(self,data: pd.DataFrame): 
         clean_data = data.pivot_table(
@@ -58,7 +78,7 @@ class Preprocesing():
         lagging_features = pd.DataFrame(index=df.index)
 
         for feature in feature_columns:
-            weighted_avg = pd.Series(0, index=df.index)
+            weighted_avg = pd.Series(0, index=df.index, dtype='float64')
             for i, current_date in enumerate(df.index):
                 total_weight = 0
                 weighted_sum = 0
@@ -126,7 +146,7 @@ class Preprocesing():
         df = pd.get_dummies(df, columns=['season'], prefix='is')
         return df
     
-    def preprocessing_pipeline(self, df: pd.DataFrame):
+    def feature_engineering_pipeline(self, df: pd.DataFrame):
         # df = pd.read_csv('../data/processed/merged/merged_first.csv')
         target_columns = ['NO2', 'O3']
 
