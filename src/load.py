@@ -21,7 +21,7 @@ class Load():
    
         data.to_csv(file_path, index=False)
 
-    def _get_station_info(self, station_id: str, start_time: str, end_time: str, max_retries: int =20):
+    def _get_station_info(self, station_id: str, start_time: str, end_time: str, max_retries: int =10):
         gateway_url = "https://api.luchtmeetnet.nl"
         url = f"{gateway_url}/open_api/measurements?station_number={station_id}&formula=&page=&order_by=timestamp_measured&order_direction=desc&end={end_time}&start={start_time}"
 
@@ -29,7 +29,7 @@ class Load():
         headers = {}
 
         retries = 0
-        delay = 5  # initial delay in seconds
+        delay = 300  # initial delay in seconds
 
         while retries < max_retries:
             try:
@@ -61,7 +61,7 @@ class Load():
                     if retry_after:
                         delay = int(retry_after)
                     else:
-                        delay *= 2  # Exponential backoff
+                        delay += 10  # Linear backoff
 
                     print(f"HTTP 429 error: Too many requests. Retrying in {delay} seconds... (Attempt {retries}/{max_retries})")
                     time.sleep(delay)

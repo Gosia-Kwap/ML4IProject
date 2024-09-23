@@ -6,9 +6,22 @@ from scipy import stats
 class Preprocesing():
     def __init__(self):
         pass
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
+        try:
+            train + eval + test == 100
+        except:
+            raise ValueError("The train, eval and test percentages don't add up to 100")
+        rows = len(df)
+        train_idx = int(train/100 * rows)
+        eval_idx = int((eval)/100 * rows)
+        train_df = df[: train_idx]
+        eval_df = df[train_idx:eval_idx]
+        test_df = df[eval_idx:]
+        return train_df, eval_df, test_df
 
-    def normalize(self, data: pd.DataFrame):
-        pass
+    def normalize(self, df: pd.DataFrame):
+        df = (df - df.mean(numeric_only=True)) / df.std(numeric_only=True)
+        return df
     
     def clean_data(self,data: pd.DataFrame): 
         clean_data = data.pivot_table(
