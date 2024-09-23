@@ -37,7 +37,8 @@ def main():
     processed_data = preprocess.feature_engineering_pipeline(all_data)
 
     # Data in csv
-    load.data_to_csv(all_data, "raw")
+    load.data_to_csv(weather_data, "raw", "weather")
+    load.data_to_csv(data, "raw", "pollution")
     load.data_to_csv(processed_data, "processed")
 
     # Splitting and normalizing
