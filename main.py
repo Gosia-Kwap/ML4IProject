@@ -4,7 +4,7 @@ import pandas as pd
 
 sys.path.append(os.getcwd() + "/src/")
 from src.load import Load
-from src.preprocessing import Preprocesing
+from src.preprocessing import Preprocessing
 import numpy as np
 
 def main():
@@ -15,7 +15,7 @@ def main():
 
     
     load = Load()
-    preprocess = Preprocesing()
+    preprocess = Preprocessing()
 
     weather_data = load.get_weather_data(weth_station_id, start_time, end_time)
     
