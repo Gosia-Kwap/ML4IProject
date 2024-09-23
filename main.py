@@ -40,12 +40,14 @@ def main():
     #load.data_to_csv(data, "raw")
     #load.data_to_csv(pollution_data, "processed")
     all_data.to_csv('./data/processed/merged/30y_merged.csv', index=False)
-    train, eval, test = preprocess.split(all_data)
+    print(all_data)
+    processed_data = preprocess.feature_engineering_pipeline(all_data)
+    print(processed_data)
+    train, eval, test = preprocess.split(processed_data)
     print(train)
-    print(eval)
-    print(test)
+    standardized_data = preprocess.standardize(train)
+    print(standardized_data)
 
-    processed_data = preprocess.preprocessing_pipeline(train)
     # print(processed_data)
 
 if __name__ == "__main__":
