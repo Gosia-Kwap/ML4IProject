@@ -11,5 +11,5 @@ Standardization was applied to the data to ensure fixed ranges of the data.
 
 ## Instructions:
 
-In the main, the weather stations that measure the pollutants and the weather can be adjusted. For now, these are set to measure the data for Utrecht. The period for which the model will be trained on can be adjusted too. The train, test, and evaluation set split as default is set to 70%, 15%, 15%.
+In the main, the weather stations that measure the pollutants and the weather can be adjusted. For now, these are set to measure the data for Utrecht. The period for which the model will be trained on can be adjusted too. The train, evaluation, and test set split as default is set to 70%, 20%, 10%.
 
