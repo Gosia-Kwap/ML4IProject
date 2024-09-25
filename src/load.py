@@ -139,3 +139,14 @@ class Load():
     
         merged_df = pd.merge(pollution_daily_mean, weather_data, on='date', how='inner')
         return merged_df   
+
+    def loading_pipeline(self, weth_station_id,station_ids, start_time, end_time):
+        weather_data = self.get_weather_data(weth_station_id, start_time, end_time)
+        data = pd.DataFrame()
+    
+        for station_id in station_ids:
+            data_station = self.get_pollution_data(station_id, start_time, end_time)
+            data = pd.concat([data_station, data], ignore_index = True)
+
+        return weather_data, data
+    

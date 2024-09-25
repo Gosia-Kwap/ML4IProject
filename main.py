@@ -17,15 +17,7 @@ def main():
     load = Load()
     preprocess = Preprocessing()
     
-    weather_data = load.get_weather_data(weth_station_id, start_time, end_time)
-    print(weather_data.head())
-    data = pd.DataFrame()
-    for station_id in station_ids:
-
-        
-        data_station = load.get_pollution_data(station_id, start_time, end_time)
-        data = pd.concat([data_station, data], ignore_index = True)
-    
+    weather_data, data = load.loading_pipeline(weth_station_id,station_ids, start_time, end_time)
     # data = pd.read_csv('./data/raw/pollution_30.csv')
     # weather_data = pd.read_csv('./data/raw/weather_30.csv')
     # Clean data
