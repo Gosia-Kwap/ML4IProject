@@ -16,16 +16,11 @@ def main():
     
     load = Load()
     preprocess = Preprocessing()
-
-    weather_data = load.get_weather_data(weth_station_id, start_time, end_time)
     
-    data = pd.DataFrame()
-    for station_id in station_ids:
-
-        
-        data_station = load.get_pollution_data(station_id, start_time, end_time)
-        data = pd.concat([data_station, data], ignore_index = True)
+    weather_data, data = load.loading_pipeline(weth_station_id, station_ids, start_time, end_time)
     
+    # data = pd.read_csv('./data/raw/pollution_30.csv')
+    # weather_data = pd.read_csv('./data/raw/weather_30.csv')
     # Clean data
     pollution_data = preprocess.clean_data(data)
 
@@ -33,10 +28,12 @@ def main():
     # Merge into one dataset
     all_data = load.merge_data(pollution_data, weather_data)
     
+    
     # Feature engineering
     processed_data = preprocess.feature_engineering_pipeline(all_data)
 
     # Data in csv
+    load.data_to_csv(all_data, "raw", "merged")
     load.data_to_csv(weather_data, "raw", "weather")
     load.data_to_csv(data, "raw", "pollution")
     load.data_to_csv(processed_data, "processed")
