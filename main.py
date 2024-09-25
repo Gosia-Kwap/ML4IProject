@@ -10,14 +10,21 @@ import numpy as np
 def main():
     weth_station_id = "260" # De Bilt Utrecht station
     station_ids = ['NL10636', 'NL10639', 'NL10643']
-    start_time = '2020-09-09T09:00:00'
+    start_time = '2024-09-10T09:00:00'
     end_time = '2024-10-09T09:00:00'
 
     
     load = Load()
     preprocess = Preprocessing()
     
-    weather_data, data = load.loading_pipeline(weth_station_id, station_ids, start_time, end_time)
+    weather_data = load.get_weather_data(weth_station_id, start_time, end_time)
+    print(weather_data.head())
+    data = pd.DataFrame()
+    for station_id in station_ids:
+
+        
+        data_station = load.get_pollution_data(station_id, start_time, end_time)
+        data = pd.concat([data_station, data], ignore_index = True)
     
     # data = pd.read_csv('./data/raw/pollution_30.csv')
     # weather_data = pd.read_csv('./data/raw/weather_30.csv')
