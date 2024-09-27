@@ -6,10 +6,16 @@ import requests
 import time
 import pandas as pd
 import os
+import sys
+
+cwd = os.getcwd()
+sys.path.append(os.path.dirname(cwd)+ "/config/")
+from config.logs import Logs
 
 
 class Load():
     def __init__(self):
+        self._logs = Logs()
         pass
         
     def data_to_csv(self, data, type, name: str = 'data'):
@@ -46,8 +52,8 @@ class Load():
                     data = response.json()['data']
                 except (ValueError, KeyError) as e:
                     raise ValueError(f"Invalid JSON response or missing 'data' field for station {station_id}: {e}")
+                
 
-                print(f"Data successfully retrieved for station {station_id}")
                 return data
 
             except requests.exceptions.Timeout:
@@ -57,6 +63,8 @@ class Load():
                 raise ConnectionError(f"Network problem while trying to retrieve data for station {station_id}.")
 
             except requests.exceptions.HTTPError as http_err:
+
+
                     raise requests.exceptions.HTTPError(f"HTTP error occurred for station {station_id}: {http_err}")
 
             except requests.exceptions.RequestException as req_err:
@@ -72,7 +80,12 @@ class Load():
         while current_start < end_time:
             next_end = min(current_start + timedelta(days=7), end_time)
             data = self._get_station_info(station_id, current_start.isoformat(), next_end.isoformat())
-            print(f"Data successfully retrieved for station {station_id} for period {current_start.isoformat()} to {next_end.isoformat()}")
+            
+            info_str = f"Data successfully retrieved for \
+station {station_id} for period {current_start.isoformat()} to {next_end.isoformat()}"    
+            self._logs.load_logs(info_str = info_str)
+            
+            
             all_data.extend(data)
             current_start = next_end + timedelta(days=1)
         return pd.json_normalize(all_data)
@@ -112,7 +125,8 @@ class Load():
         response = requests.post(url, data=params)
 
         if response.status_code == 200:
-            print(f"Data successfully retrieved for station {station_id} from {start_date_str} to {end_date_str}")        
+            info_str = f"Data successfully retrieved for station {station_id} from {start_date_str} to {end_date_str}"       
+            self._logs.load_logs(info_str = info_str)
             df = self._txt_to_df(response.text)
             return df
         else:
