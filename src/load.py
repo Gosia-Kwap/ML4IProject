@@ -50,8 +50,7 @@ class Load():
                     data = response.json()['data']
                 except (ValueError, KeyError) as e:
                     raise ValueError(f"Invalid JSON response or missing 'data' field for station {station_id}: {e}")
-                info_str = f"Data successfully retrieved for station {station_id}"
-                self._logs.load_logs(info_str = info_str)
+                
 
                 return data
 
