@@ -29,15 +29,17 @@ class Load():
         headers = {}
 
         retries = 0
-        delay = 300  # initial delay in seconds
+        delay = 3  # initial delay in seconds
 
         while retries < max_retries:
             try:
                 # Get data from url with timeout
-                response = requests.get(url, headers=headers, data=payload, timeout=10)
+                response = requests.get(url, headers=headers, data=payload)
 
                 # Check if the response was successful
                 response.raise_for_status()
+                # Wait for three seconds so that it does not request more than the set limit (1 request/3sec)
+                time.sleep(delay)
 
                 # Parse the response JSON
                 try:
@@ -55,17 +57,6 @@ class Load():
                 raise ConnectionError(f"Network problem while trying to retrieve data for station {station_id}.")
 
             except requests.exceptions.HTTPError as http_err:
-                if response.status_code == 429:
-                    retries += 1
-                    retry_after = response.headers.get("Retry-After")
-                    if retry_after:
-                        delay = int(retry_after)
-                    else:
-                        delay += 10  # Linear backoff
-
-                    print(f"HTTP 429 error: Too many requests. Retrying in {delay} seconds... (Attempt {retries}/{max_retries})")
-                    time.sleep(delay)
-                else:
                     raise requests.exceptions.HTTPError(f"HTTP error occurred for station {station_id}: {http_err}")
 
             except requests.exceptions.RequestException as req_err:

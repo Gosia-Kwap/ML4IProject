@@ -21,25 +21,25 @@ def main():
     # data = pd.read_csv('./data/raw/pollution_30.csv')
     # weather_data = pd.read_csv('./data/raw/weather_30.csv')
     # Clean data
-    pollution_data = preprocess.clean_data(data)
+    # pollution_data = preprocess.clean_data(data)
 
 
     # Merge into one dataset
-    all_data = load.merge_data(pollution_data, weather_data)
+    # all_data = load.merge_data(pollution_data, weather_data)
     
     
     # Feature engineering
-    processed_data = preprocess.feature_engineering_pipeline(all_data)
+    # processed_data = preprocess.feature_engineering_pipeline(all_data)
 
     # Data in csv
-    load.data_to_csv(all_data, "raw", "merged")
-    load.data_to_csv(weather_data, "raw", "weather")
-    load.data_to_csv(data, "raw", "pollution")
-    load.data_to_csv(processed_data, "processed")
+    # load.data_to_csv(all_data, "raw", "merged")
+    # load.data_to_csv(weather_data, "raw", "weather")
+    # load.data_to_csv(data, "raw", "pollution")
+    # load.data_to_csv(processed_data, "processed")
 
     # Splitting and normalizing
-    train, eval, test = preprocess.split(processed_data)
-    standardized_data = preprocess.standardize(train)
+    # train, eval, test = preprocess.split(processed_data)
+    # standardized_data = preprocess.standardize(train)
 
 
 if __name__ == "__main__":
