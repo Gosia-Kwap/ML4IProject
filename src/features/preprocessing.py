@@ -2,6 +2,8 @@ import pandas as pd
 import holidays
 import numpy as np
 from scipy import stats
+from datetime import date
+from dateutil.relativedelta import relativedelta
 
 class Preprocessing():
     def __init__(self):
@@ -11,24 +13,42 @@ class Preprocessing():
             train + eval + test == 100
         except:
             raise ValueError("The train, eval and test percentages don't add up to 100")
+        testing_months = [4, 7, 10, 12]
+        lagging_date = date.today() - relativedelta(years=10)
+        lagging_date = pd.to_datetime(lagging_date)
         rows = len(df)
+        df['date'] = pd.to_datetime(df['date'])
+
         train_idx = int(train/100 * rows)
         eval_size = int((eval)/100 * rows)
         eval_idx = train_idx + eval_size
         train_df = df[: train_idx]
         eval_df = df[train_idx:eval_idx]
-        test_df = df[eval_idx:]
+        all_test_df = df[eval_idx:]
+        # print(len(all_train_df))
+        # last_ten_years_train = all_train_df[all_train_df['date'] > lagging_date]
+        # print(last_ten_years_train)
+        # leaking_train_df = last_ten_years_train[last_ten_years_train['date'].isin(testing_months)]
+        # print(f"leaking training:{leaking_train_df}")
+        # train_df = all_train_df.drop(leaking_train_df.index)
+        
+        # Only the months April, July, October, and December are in the test set
+        test_df = all_test_df.loc[all_test_df['date'].dt.month.isin(testing_months)]
+        print(train_df)
+        print(eval_df)
+        print(all_test_df)
+        print(test_df)
         return train_df, eval_df, test_df
 
     def standardize(self, df: pd.DataFrame):
-            numeric_cols = df.select_dtypes(include=[np.number]).columns
-            df[numeric_cols] = df[numeric_cols].astype(float)
-            
-            numeric_df = df.loc[:, numeric_cols]
-            standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
+        numeric_cols = df.select_dtypes(include=[np.number]).columns
+        df[numeric_cols] = df[numeric_cols].astype(float)
+        
+        numeric_df = df.loc[:, numeric_cols]
+        standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
 
-            df.loc[:, numeric_cols] = standardized_df
-            return df
+        df.loc[:, numeric_cols] = standardized_df
+        return df
     
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
