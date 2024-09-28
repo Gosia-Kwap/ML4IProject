@@ -19,7 +19,8 @@ if __name__ == "__main__":
 
     # Preprocess + Standardize
     train, eval, test = preprocess.split(data)
-    # standardized_data = preprocess.standardize(train)
+    # feature_engineered_train = preprocess.feature_engineering_pipeline(train)
+    # standardized_data = preprocess.standardize(feature_engineered_train)
 
     # Save in .csv file
     # load.data_to_csv(train, "processed", "train")
