@@ -30,14 +30,6 @@ class Preprocessing():
             df.loc[:, numeric_cols] = standardized_df
             return df
     
-    def clean_data(self,data: pd.DataFrame): 
-        clean_data = data.pivot_table(
-            index = ['timestamp_measured', 'station_number'], 
-            columns = 'formula', 
-            values = 'value').reset_index()
-        
-        return clean_data
-    
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
             return 'Winter'

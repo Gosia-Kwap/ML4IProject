@@ -8,7 +8,8 @@ class Logs:
         # weather -> only once
         # pollution every station iterates
         cwd = os.getcwd()
-        log_dir = os.path.join(cwd, "logs/")
+        root = os.path.dirname(os.path.dirname(cwd))
+        log_dir = os.path.join(root, "logs/")
         
         log_file = os.path.join(log_dir, "loading_data.log")
         logging.basicConfig(
@@ -16,6 +17,7 @@ class Logs:
             format="%(asctime)s %(levelname)s %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
             filename=log_file,
+            filemode="w"
         )
         if info_str is not None:
             logging.info(info_str)
