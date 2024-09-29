@@ -14,15 +14,13 @@ if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.getcwd()))
     print(root)
     data = pd.read_csv(root + '/data/raw/merged.csv')
-    # print(data)
 
-    # Get month 
 
     # Split Data
-
-    # Preprocess + Standardize
     testing_months = [4, 7, 10, 12]
     train, eval, test = preprocess.split(data, testing_months=testing_months)
+
+    # Preprocess + Standardize
 
     print(f"train: {len(train)}, eval: {len(eval)}, test: {len(test)}")
     # feature_engineered_train = preprocess.feature_engineering_pipeline(train)
