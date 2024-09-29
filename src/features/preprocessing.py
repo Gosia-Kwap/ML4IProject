@@ -166,7 +166,7 @@ class Preprocessing():
         df = self.add_id_working_day_column(df)
 
         #lagging average
-        df = self.add_lagging_weighted_average(df, target_columns, years=10, weight_decay=0.9)
+        df = self.add_lagging_weighted_average(df, target_columns, years=3, weight_decay=0.9)
 
         # design dataset with only relevant columns (without date, timestampt, YYYYMMDD,# stn)
         df = df.drop(['date', 'timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
