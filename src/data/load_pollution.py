@@ -3,7 +3,7 @@ import dateutil
 import requests
 import time
 import pandas as pd
-from load_abc import LoadABC
+from .load_abc import LoadABC
 
 
 class LoadPollution(LoadABC):
