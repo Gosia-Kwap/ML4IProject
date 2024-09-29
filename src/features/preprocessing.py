@@ -73,7 +73,7 @@ class Preprocessing():
 
         return df
     
-    def add_lagging_weighted_average(self,df: pd. DataFrame, feature_columns: list, years: int = 10, weight_decay:int = 0.9):
+    def add_lagging_weighted_average(self,df: pd. DataFrame, feature_columns: list, years: int = 3, weight_decay:int = 0.9):
         """
         Adds lagging weighted average for the specified features over the same date in previous years.
         """
@@ -106,21 +106,22 @@ class Preprocessing():
         return df_with_lagging_avg
 
 
-    def remove_outliers_zscore(self, data:pd.DataFrame, significant_features: list, threshold:int=3):
-        # Ensure all columns are numeric
-        data = data.apply(pd.to_numeric, errors='coerce')
+    def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
+        
+        ignore_columns = ['date', 'timestamp_measured', '# STN']
+        numerical_columns = data.drop(columns=ignore_columns).select_dtypes(include=[np.number]).columns
         
         # Calculate Z-scores for the significant features
-        z_scores = np.abs(stats.zscore(data[significant_features], nan_policy='omit'))
+        z_scores = np.abs(stats.zscore(data[numerical_columns], nan_policy='omit'))
         outlier_mask = z_scores > threshold
         outlier_counts = np.sum(outlier_mask, axis=1)
         
         # Keep rows with no more than one outlier in significant features
-        cleaned_data = data[(outlier_counts != 1)]
+        cleaned_data = data[outlier_counts != 1]
         
         # Print the number of removed rows 
         removed_rows = len(data) - len(cleaned_data)
-        print(f"Removed {removed_rows} rows with singular significant outlier.")
+        print(f"Removed {removed_rows} rows with singular outlier.")
         
         return cleaned_data
 
@@ -153,6 +154,10 @@ class Preprocessing():
     def feature_engineering_pipeline(self, df: pd.DataFrame):
         # df = pd.read_csv('../data/processed/merged/merged_first.csv')
         target_columns = ['NO2', 'O3']
+        
+        # Remove outliers
+        df = self.remove_outliers_zscore(df, threshold=3)
+        df = self.standardize(df)
 
         #getting the season
         df = self.add_season(df)
@@ -161,24 +166,20 @@ class Preprocessing():
         df = self.add_id_working_day_column(df)
 
         #lagging average
-        df = self.add_lagging_weighted_average(df, target_columns, years=10, weight_decay=0.9)
+        df = self.add_lagging_weighted_average(df, target_columns, years=3, weight_decay=0.9)
 
         # design dataset with only relevant columns (without date, timestampt, YYYYMMDD,# stn)
-        df = df.drop(['date', 'timestamp_measured', 'YYYYMMDD', '# STN'], axis=1)
+        df = df.drop(['date', 'timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
 
         # Convert categorical columns to one-hot encoding
         bool_cols = df.select_dtypes(include=['bool']).columns
         df[bool_cols] = df[bool_cols].astype(int)
-       
-        # removing outliers
-        significant_features = self.uncorrelated_features(df, target_columns)
-        df = self.remove_outliers_zscore(df, significant_features)
 
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()
         df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TN', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24'], axis=1, inplace=True)
 
         # add rolling averages
-        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn', 'NO2_lagging_avg_10y', 'O3_lagging_avg_10y'])
+        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn', 'NO2_lagging_avg_3y', 'O3_lagging_avg_3y'])
 
         return df
