@@ -2,41 +2,45 @@ import pandas as pd
 import holidays
 import numpy as np
 from scipy import stats
+from datetime import date
+from dateutil.relativedelta import relativedelta
 
 class Preprocessing():
     def __init__(self):
         pass
-    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
+
+
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
         try:
             train + eval + test == 100
         except:
             raise ValueError("The train, eval and test percentages don't add up to 100")
+        
+        df['date'] = pd.to_datetime(df['date'])
         rows = len(df)
+
         train_idx = int(train/100 * rows)
         eval_size = int((eval)/100 * rows)
         eval_idx = train_idx + eval_size
+        
         train_df = df[: train_idx]
         eval_df = df[train_idx:eval_idx]
         test_df = df[eval_idx:]
+
+        # Only the months in 'testing_months'
+        test_df = test_df.loc[test_df['date'].dt.month.isin(testing_months)]
+
         return train_df, eval_df, test_df
 
     def standardize(self, df: pd.DataFrame):
-            numeric_cols = df.select_dtypes(include=[np.number]).columns
-            df[numeric_cols] = df[numeric_cols].astype(float)
-            
-            numeric_df = df.loc[:, numeric_cols]
-            standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
-
-            df.loc[:, numeric_cols] = standardized_df
-            return df
-    
-    def clean_data(self,data: pd.DataFrame): 
-        clean_data = data.pivot_table(
-            index = ['timestamp_measured', 'station_number'], 
-            columns = 'formula', 
-            values = 'value').reset_index()
+        numeric_cols = df.select_dtypes(include=[np.number]).columns
+        df[numeric_cols] = df[numeric_cols].astype(float)
         
-        return clean_data
+        numeric_df = df.loc[:, numeric_cols]
+        standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
+
+        df.loc[:, numeric_cols] = standardized_df
+        return df
     
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
