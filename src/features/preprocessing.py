@@ -9,38 +9,26 @@ class Preprocessing():
     def __init__(self):
         pass
 
-    def prevent_leaking_from_lagging(self, df:pd.DataFrame, testing_months:list, starting_date:date):
-        lagging_date = starting_date - relativedelta(years=5)
-        last_ten_years = df[df['date'] > lagging_date]
-        leaking_df = last_ten_years[last_ten_years['date'].dt.month.isin(testing_months)]
-        omitted_df = df.drop(leaking_df.index)
-        return omitted_df
 
-    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
         try:
             train + eval + test == 100
         except:
             raise ValueError("The train, eval and test percentages don't add up to 100")
         
-        testing_months = [4, 7, 10, 12]
         df['date'] = pd.to_datetime(df['date'])
-
-        # Change depending on which lagging value is used
-        starting_date = df['date'].iloc[0]
         rows = len(df)
 
         train_idx = int(train/100 * rows)
         eval_size = int((eval)/100 * rows)
         eval_idx = train_idx + eval_size
-        all_train_df = df[: train_idx]
-        all_eval_df = df[train_idx:eval_idx]
-        all_test_df = df[eval_idx:]
+        
+        train_df = df[: train_idx]
+        eval_df = df[train_idx:eval_idx]
+        test_df = df[eval_idx:]
 
-        train_df = self.prevent_leaking_from_lagging(all_train_df, testing_months, starting_date)
-        eval_df = self.prevent_leaking_from_lagging(all_eval_df, testing_months, starting_date)
-
-        # Only the months April, July, October, and December are in the test set
-        test_df = all_test_df.loc[all_test_df['date'].dt.month.isin(testing_months)]
+        # Only the months in 'testing_months'
+        test_df = test_df.loc[test_df['date'].dt.month.isin(testing_months)]
 
         return train_df, eval_df, test_df
 
