@@ -23,8 +23,7 @@ if __name__ == "__main__":
     # Preprocess + Standardize
     testing_months = [4, 7, 10, 12]
     train, eval, test = preprocess.split(data, testing_months=testing_months)
-
-    print(f"train: {len(train)}, eval: {len(eval)}, test: {len(test)}")
+    
     # feature_engineered_train = preprocess.feature_engineering_pipeline(train)
     # standardized_data = preprocess.standardize(feature_engineered_train)
 
