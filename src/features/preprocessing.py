@@ -2,12 +2,17 @@ import pandas as pd
 import holidays
 import numpy as np
 from scipy import stats
-from datetime import date
+from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
+import os
+import sys
+
 
 class Preprocessing():
     def __init__(self):
-        pass
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        raw_data = os.path.join(root, 'data', 'raw', 'merged.csv')
+        self._raw = pd.read_csv(raw_data)
 
 
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
@@ -94,6 +99,16 @@ class Preprocessing():
                         
                         weighted_sum += df.loc[past_date, feature] * weight
                         total_weight += weight
+                    #### ADDED FOR EVAL AND TEST ###    
+                    else:
+                        if past_date in self._raw['date'].index:
+                            weight = weight_decay ** year_offset
+                            weighted_sum += self._raw.loc[past_date, feature] * weight
+                            total_weight += weight
+                    ####### PLS CHECK #######
+
+
+                        
                 if total_weight > 0:
                     weighted_avg.iloc[i] = weighted_sum / total_weight
                 else:
@@ -139,7 +154,14 @@ class Preprocessing():
             exclude_columns = []
 
         columns_to_include = [col for col in df.columns if col not in exclude_columns]
-        rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean()
+        ## ADDED FOR TRAIN and EVAL ###
+        # for all features look up in old raw data table
+        if df.rolling(window=window) in self._raw['date'].index:
+            rolling_df = self._raw[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True) # making sure NaN vales are not included
+        else:
+            rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
+            
+        ###### Up until here ####
         rolling_df = rolling_df.add_suffix(f'_rolling_avg_{window}d')
         df_with_rolling_avg = pd.concat([df, rolling_df], axis=1)
         
