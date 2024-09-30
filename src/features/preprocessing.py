@@ -5,7 +5,6 @@ from scipy import stats
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 import os
-import sys
 
 
 class Preprocessing():

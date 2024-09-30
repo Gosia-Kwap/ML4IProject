@@ -13,7 +13,6 @@ if __name__ == "__main__":
     load = LoadPollution()
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     file_path = os.path.join(root, 'data', 'raw', 'merged.csv')
-    print(root)
     data = pd.read_csv(file_path)
 
 
