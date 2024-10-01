@@ -23,13 +23,13 @@ if __name__ == "__main__":
     # Preprocess
 
     print(f"train: {len(train)}, eval: {len(eval)}, test: {len(test)}")
-    # processed_train = preprocess.feature_engineering_pipeline(train)
+    processed_train = preprocess.feature_engineering_pipeline(train)
     
     processed_eval = preprocess.feature_engineering_pipeline(eval)
     
     processed_test = preprocess.feature_engineering_pipeline(test)
 
     # Save in .csv file
-    # processed_train.to_csv(root + os.path.join('\data', 'processed', 'processed_train.csv'), index=False)
-    processed_eval.to_csv(os.path.join(root, 'data', 'processed', 'processed_eval.csv'), index=False)
-    processed_test.to_csv(os.path.join(root,'data', 'processed', 'processed_test.csv'), index=False)
+    processed_train.to_csv(os.path.join(root, 'data', 'processed', 'processed_train_date.csv'), index=False)
+    processed_eval.to_csv(os.path.join(root, 'data', 'processed', 'processed_eval_date.csv'), index=False)
+    processed_test.to_csv(os.path.join(root,'data', 'processed', 'processed_test_date.csv'), index=False)
