@@ -203,7 +203,7 @@ class Preprocessing():
         
         return df
     
-    def create_labels(self, df, no2_col='NO2', o3_col='O3'):
+    def create_labels(self, df, no2_col='NO2', o3_col='O3', shape='3d'):
         """
         Create labels for predicting pollution levels in the next three days.
         
@@ -229,5 +229,8 @@ class Preprocessing():
         
         labels = np.array(labels)
         truncated_df = df.iloc[:-3, :]
+        
+        if shape == 'flat':
+            labels = labels.reshape(labels.shape[0], -1)
         
         return truncated_df, labels
