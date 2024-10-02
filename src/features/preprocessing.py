@@ -12,7 +12,11 @@ class Preprocessing():
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
         raw_data = os.path.join(root, 'data', 'raw', 'merged.csv')
         self._raw = pd.read_csv(raw_data)
+<<<<<<< HEAD
 
+=======
+        self._raw.columns = self._raw.columns.str.strip()
+>>>>>>> e72bd7b614f17226f694dbac29fe0e65526c5082
 
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
         try:
@@ -56,7 +60,7 @@ class Preprocessing():
         else:
             return 'Autumn'
         
-    def add_id_working_day_column(self,df: pd.DataFrame, country_code:str = 'NL'):
+    def add_is_working_day_column(self,df: pd.DataFrame, country_code:str = 'NL'):
     
         df['date'] = pd.to_datetime(df['date'])
 
@@ -77,12 +81,13 @@ class Preprocessing():
 
         return df
     
-    def add_lagging_weighted_average(self,df: pd. DataFrame, feature_columns: list, years: int = 3, weight_decay:int = 0.9):
+    def add_lagging_weighted_average(self,df: pd. DataFrame, feature_columns: list, years: int = 3, weight_decay:int = 0.9, train:bool = False) -> pd.DataFrame:
         """
         Adds lagging weighted average for the specified features over the same date in previous years.
         """
         df = df.copy()
         df.index = df['date']
+        df['date'] = pd.to_datetime(df['date'])
         lagging_features = pd.DataFrame(index=df.index)
 
         for feature in feature_columns:
@@ -97,6 +102,7 @@ class Preprocessing():
                         weight = weight_decay ** year_offset
                         
                         weighted_sum += df.loc[past_date, feature] * weight
+<<<<<<< HEAD
                         total_weight += weight
                     #### ADDED FOR EVAL AND TEST ###    
                     else:
@@ -105,6 +111,14 @@ class Preprocessing():
                             weighted_sum += self._raw.loc[past_date, feature] * weight
                             total_weight += weight
                     ####### PLS CHECK #######
+=======
+                        total_weight += weight   
+                    elif not train:
+                        if past_date in self._raw['date']:
+                            weight = weight_decay ** year_offset
+                            weighted_sum += self._raw.loc[past_date, feature] * weight
+                            total_weight += weight
+>>>>>>> e72bd7b614f17226f694dbac29fe0e65526c5082
 
 
                         
@@ -122,7 +136,7 @@ class Preprocessing():
 
     def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
         
-        ignore_columns = ['date', 'timestamp_measured', '# STN']
+        ignore_columns = ['date']
         numerical_columns = data.drop(columns=ignore_columns).select_dtypes(include=[np.number]).columns
         
         # Calculate Z-scores for the significant features
@@ -153,6 +167,7 @@ class Preprocessing():
             exclude_columns = []
 
         columns_to_include = [col for col in df.columns if col not in exclude_columns]
+        """
         ## ADDED FOR TRAIN and EVAL ###
         # for all features look up in old raw data table
         if df.rolling(window=window) in self._raw['date'].index:
@@ -161,6 +176,8 @@ class Preprocessing():
             rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
             
         ###### Up until here ####
+        """
+        rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
         rolling_df = rolling_df.add_suffix(f'_rolling_avg_{window}d')
         df_with_rolling_avg = pd.concat([df, rolling_df], axis=1)
         
@@ -172,35 +189,70 @@ class Preprocessing():
         df = pd.get_dummies(df, columns=['season'], prefix='is')
         return df
     
-    def feature_engineering_pipeline(self, df: pd.DataFrame):
+    def feature_engineering_pipeline(self, df: pd.DataFrame, train:bool=False):
         # df = pd.read_csv('../data/processed/merged/merged_first.csv')
         target_columns = ['NO2', 'O3']
+        print(f"Before feature_engineering_pipeline: {len(df)}")
+        
+        # Remove features that are too coorelated or not relevant
+        df.columns = df.columns.str.strip()
+        df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TN', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24'], axis=1, inplace=True)
+        
+        #lagging average
+        df = self.add_lagging_weighted_average(df, target_columns, years=3, weight_decay=0.9, train=train)
+        print(f"After lagging_average: {len(df)}")
+        
+        # add rolling averages
+        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn', 'NO2_lagging_avg_3y', 'O3_lagging_avg_3y'])
+        print(f"After rolling_average: {len(df)}")
         
         # Remove outliers
         df = self.remove_outliers_zscore(df, threshold=3)
+        print(f"After remove_outliers_zscore: {len(df)}")
         df = self.standardize(df)
+        print(f"After standardize: {len(df)}")
 
         #getting the season
         df = self.add_season(df)
+        print(f"After add_season: {len(df)}")
 
         # adding holiday
-        df = self.add_id_working_day_column(df)
-
-        #lagging average
-        df = self.add_lagging_weighted_average(df, target_columns, years=3, weight_decay=0.9)
+        df = self.add_is_working_day_column(df)
 
         # design dataset with only relevant columns (without date, timestampt, YYYYMMDD,# stn)
-        df = df.drop(['date', 'timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
+        df = df.drop(['date'], axis=1)
 
         # Convert categorical columns to one-hot encoding
         bool_cols = df.select_dtypes(include=['bool']).columns
         df[bool_cols] = df[bool_cols].astype(int)
-
-        # Remove features that are too coorelated or not relevant
-        df.columns = df.columns.str.strip()
-        df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TN', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24'], axis=1, inplace=True)
-
-        # add rolling averages
-        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn', 'NO2_lagging_avg_3y', 'O3_lagging_avg_3y'])
-
+        
         return df
+    
+    def create_labels(df, no2_col='NO2', o3_col='O3')-> tuple:
+        """
+        Create labels for predicting pollution levels in the next three days.
+        
+        Args:
+        - df (pd.DataFrame): The input dataframe containing pollution data.
+        - no2_col (str): The name of the NO2 column.
+        - o3_col (str): The name of the O3 column.
+        
+        Returns:
+        - labels (np.array): An array where each row contains three tuples: 
+                            [(NO2_day1, O3_day1), (NO2_day2, O3_day2), (NO2_day3, O3_day3)].
+        """
+        labels = []
+
+        # Iterate over the data points
+        for i in range(len(df) - 3):  # Can't get the labels for last three days
+            label = [
+                (df[no2_col].iloc[i + 1], df[o3_col].iloc[i + 1]),
+                (df[no2_col].iloc[i + 2], df[o3_col].iloc[i + 2]),
+                (df[no2_col].iloc[i + 3], df[o3_col].iloc[i + 3])
+            ]
+            labels.append(label)
+        
+        labels = np.array(labels)
+        truncated_df = df.iloc[:-3, :]
+        
+        return truncated_df, labels
