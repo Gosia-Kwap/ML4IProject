@@ -203,7 +203,7 @@ class Preprocessing():
         
         return df
     
-    def create_labels(df, no2_col='NO2', o3_col='O3')-> tuple:
+    def create_labels(self, df, no2_col='NO2', o3_col='O3'):
         """
         Create labels for predicting pollution levels in the next three days.
         
