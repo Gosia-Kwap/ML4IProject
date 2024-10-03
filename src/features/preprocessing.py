@@ -234,3 +234,7 @@ class Preprocessing():
             labels = labels.reshape(labels.shape[0], -1)
         
         return truncated_df, labels
+    
+    def apply_log_transform(self, data:np.array):
+        data = data.abs()+1
+        return np.log1p(data)
