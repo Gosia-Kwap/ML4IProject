@@ -29,7 +29,7 @@ class NN():
     def lstm(self, h_units: int = 8, input_shape: tuple = (None, 8)):
         model = tf.keras.Sequential([
                 layers.LSTM(units = h_units, activation='relu', input_shape=input_shape),
-                layers.Dense(2)
+                layers.Dense(2, activation = 'linear')
             ])
         model.compile(loss='mean_squared_error', optimizer='adam', 
                     metrics=[keras.metrics.RootMeanSquaredError()])

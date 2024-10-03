@@ -12,11 +12,7 @@ class Preprocessing():
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
         raw_data = os.path.join(root, 'data', 'raw', 'merged.csv')
         self._raw = pd.read_csv(raw_data)
-<<<<<<< HEAD
-
-=======
         self._raw.columns = self._raw.columns.str.strip()
->>>>>>> e72bd7b614f17226f694dbac29fe0e65526c5082
 
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
         try:
@@ -102,23 +98,12 @@ class Preprocessing():
                         weight = weight_decay ** year_offset
                         
                         weighted_sum += df.loc[past_date, feature] * weight
-<<<<<<< HEAD
-                        total_weight += weight
-                    #### ADDED FOR EVAL AND TEST ###    
-                    else:
-                        if past_date in self._raw['date'].index:
-                            weight = weight_decay ** year_offset
-                            weighted_sum += self._raw.loc[past_date, feature] * weight
-                            total_weight += weight
-                    ####### PLS CHECK #######
-=======
                         total_weight += weight   
                     elif not train:
                         if past_date in self._raw['date']:
                             weight = weight_decay ** year_offset
                             weighted_sum += self._raw.loc[past_date, feature] * weight
                             total_weight += weight
->>>>>>> e72bd7b614f17226f694dbac29fe0e65526c5082
 
 
                         
@@ -228,7 +213,8 @@ class Preprocessing():
         
         return df
     
-    def create_labels(df, no2_col='NO2', o3_col='O3')-> tuple:
+    def create_labels(self, df: pd.DataFrame, no2_col: str ='NO2', o3_col: str ='O3')-> tuple:
+        print(type(df))
         """
         Create labels for predicting pollution levels in the next three days.
         
