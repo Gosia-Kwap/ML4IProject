@@ -6,6 +6,8 @@ from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 import os
 
+from zmq import EVENT_CLOSE_FAILED
+
 
 class Preprocessing():
     def __init__(self):
@@ -242,3 +244,41 @@ class Preprocessing():
         truncated_df = df.iloc[:-3, :]
         
         return truncated_df, labels
+
+
+    def create_labels1(self, df: pd.DataFrame, label: str ='NO2', to_df: bool = True )-> tuple:
+        """
+        Create labels for predicting pollution levels in the next three days.
+        
+        Args:
+        - df (pd.DataFrame): The input dataframe containing pollution data.
+        - no2_col (str): The name of the NO2 column.
+        - o3_col (str): The name of the O3 column.
+        
+        Returns:
+        - labels (np.array): An array where each row contains three tuples: 
+                            [(NO2_day1, O3_day1), (NO2_day2, O3_day2), (NO2_day3, O3_day3)].
+        """
+        if label == 'NO2':
+            col_drop = 'O3'
+        else:
+            col_drop = 'NO2'
+
+        df = df.drop([col_drop], axis = 1, inplace=True)
+        labels = []
+
+        # Iterate over the data points
+        for i in range(len(df) - 3):  # Can't get the labels for last three days
+            label = [ df[label].iloc[i + 1], 
+                     df[label].iloc[i + 2], 
+                     df[label].iloc[i + 3]
+                    ]
+            labels.append(label)
+        
+        labels = np.array(labels)
+        labels_df = pd.DataFrame(labels, columns=['Day_1', 'Day_2', 'Day_3'])
+        truncated_df = df.iloc[:-3, :]
+        if to_df:
+            return truncated_df, labels_df
+        else:
+            return truncated_df, labels
