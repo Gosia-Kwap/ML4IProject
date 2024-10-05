@@ -119,6 +119,67 @@ class Preprocessing():
         df_with_lagging_avg = pd.concat([df, lagging_features], axis=1)
         
         return df_with_lagging_avg
+    
+    def add_lagging_features(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+        """
+        Adds lagging features to the dataset.
+        
+        Args:
+        - df (pd.DataFrame): The input dataframe.
+        - feature_columns (list): The list of columns to add lagging features for.
+        - lags (list): The list of lag values to add.
+        
+        Returns:
+        - df_with_lags (pd.DataFrame): The dataframe with lagging features added.
+        """
+        df_with_lags = df.copy()
+        if lags == None:
+            lags = [1, 2, 3]
+        
+        for feature in feature_columns:
+            for lag in lags:
+                lagged_feature = Lag(lag).fit_transform(df[feature])
+                df_with_lags[f'{feature}_lag_{lag}days'] = lagged_feature
+                if df_with_lags[f'{feature}_lag_{lag}days'].isnull().all():
+                    df_with_lags[f'{feature}_lag_{lag}days'] = df[feature]
+        
+        return df_with_lags
+    
+    def add_lagged_average(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+        """
+        Returns average of the lagged features for the specified columns.
+
+        Args:
+            df (pd.DataFrame): _description_
+            feature_columns (list): _description_
+            lags (list): _description_
+
+        Returns:
+            pd.DataFrame: _description_
+        """
+        
+        lag_transformer = Lag(lags)
+        df_copy = df.copy()
+        if lags == None:
+            lags = [365, 730, 1095]
+
+        for feature in feature_columns:
+            df_lagged = lag_transformer.fit_transform(df_copy[feature])
+            #if lag is not available, replace with the mean of the column
+            for datapoint in df_lagged:
+                if pd.isnull(datapoint).all():
+                    df_lagged = df_lagged.fillna(df_lagged.mean())
+
+            df_lagged.columns = ['lag_1_year_{feature}', 'lag_2_years_{feature}', 'lag_3_years_{feature}']
+
+            weights = [0.5, 0.3, 0.2]
+
+            df_lagged['weighted_average'] = (df_lagged['lag_1_year_{feature}'] * weights[0] +
+                                    df_lagged['lag_2_years_{feature}'] * weights[1] +
+                                    df_lagged['lag_3_years_{feature}'] * weights[2])
+            df = pd.concat([df, df_lagged], axis=1)
+            
+        return df
 
 
     def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
