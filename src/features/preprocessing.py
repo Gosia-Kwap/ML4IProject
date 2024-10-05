@@ -3,6 +3,7 @@ import holidays
 import numpy as np
 from scipy import stats
 from datetime import date, timedelta
+from sktime.transformations.series.lag import Lag
 from dateutil.relativedelta import relativedelta
 import os
 
@@ -38,15 +39,16 @@ class Preprocessing():
 
         return train_df, eval_df, test_df
 
-    def standardize(self, df: pd.DataFrame):
+    def normalise(self, df: pd.DataFrame):
         numeric_cols = df.select_dtypes(include=[np.number]).columns
         df[numeric_cols] = df[numeric_cols].astype(float)
         
         numeric_df = df.loc[:, numeric_cols]
-        standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
+        normalized_df = (numeric_df - numeric_df.min()) / (numeric_df.max() - numeric_df.min())
 
-        df.loc[:, numeric_cols] = standardized_df
+        df.loc[:, numeric_cols] = normalized_df
         return df
+
     
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
@@ -119,6 +121,67 @@ class Preprocessing():
         df_with_lagging_avg = pd.concat([df, lagging_features], axis=1)
         
         return df_with_lagging_avg
+    
+    def add_lagging_features(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+        """
+        Adds lagging features to the dataset.
+        
+        Args:
+        - df (pd.DataFrame): The input dataframe.
+        - feature_columns (list): The list of columns to add lagging features for.
+        - lags (list): The list of lag values to add.
+        
+        Returns:
+        - df_with_lags (pd.DataFrame): The dataframe with lagging features added.
+        """
+        df_with_lags = df.copy()
+        if lags == None:
+            lags = [1, 2, 3]
+        
+        for feature in feature_columns:
+            for lag in lags:
+                lagged_feature = Lag(lag).fit_transform(df[feature])
+                df_with_lags[f'{feature}_lag_{lag}days'] = lagged_feature
+                if df_with_lags[f'{feature}_lag_{lag}days'].isnull().all():
+                    df_with_lags[f'{feature}_lag_{lag}days'] = df[feature]
+        
+        return df_with_lags
+    
+    def add_lagged_average(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+        """
+        Returns average of the lagged features for the specified columns.
+
+        Args:
+            df (pd.DataFrame): _description_
+            feature_columns (list): _description_
+            lags (list): _description_
+
+        Returns:
+            pd.DataFrame: _description_
+        """
+        
+        lag_transformer = Lag(lags)
+        df_copy = df.copy()
+        if lags == None:
+            lags = [365, 730, 1095]
+
+        for feature in feature_columns:
+            df_lagged = lag_transformer.fit_transform(df_copy[feature])
+            #if lag is not available, replace with the mean of the column
+            for datapoint in df_lagged:
+                if pd.isnull(datapoint).all():
+                    df_lagged = df_lagged.fillna(df_lagged.mean())
+
+            df_lagged.columns = ['lag_1_year_{feature}', 'lag_2_years_{feature}', 'lag_3_years_{feature}']
+
+            weights = [0.5, 0.3, 0.2]
+
+            df_lagged['weighted_average'] = (df_lagged['lag_1_year_{feature}'] * weights[0] +
+                                    df_lagged['lag_2_years_{feature}'] * weights[1] +
+                                    df_lagged['lag_3_years_{feature}'] * weights[2])
+            df = pd.concat([df, df_lagged], axis=1)
+            
+        return df
 
 
     def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
@@ -196,7 +259,7 @@ class Preprocessing():
         # Remove outliers
         df = self.remove_outliers_zscore(df, threshold=3)
         print(f"After remove_outliers_zscore: {len(df)}")
-        df = self.standardize(df)
+        df = self.normalise(df)
         print(f"After standardize: {len(df)}")
 
         #getting the season
@@ -215,8 +278,7 @@ class Preprocessing():
         
         return df
     
-    def create_labels(self, df: pd.DataFrame, no2_col: str ='NO2', o3_col: str ='O3')-> tuple:
-        print(type(df))
+    def create_labels(self, df, no2_col='NO2', o3_col='O3', shape='3d'):
         """
         Create labels for predicting pollution levels in the next three days.
         
@@ -243,9 +305,15 @@ class Preprocessing():
         labels = np.array(labels)
         truncated_df = df.iloc[:-3, :]
         
+        if shape == 'flat':
+            labels = labels.reshape(labels.shape[0], -1)
+        
         return truncated_df, labels
-
-
+    
+    def apply_log_transform(self, data:np.array):
+        data = data.abs()+1
+        return np.log1p(data)
+    
     def create_labels1(self, df: pd.DataFrame, label: str ='NO2', to_df: bool = True )-> tuple:
         """
         Create labels for predicting pollution levels in the next three days.
