@@ -3,6 +3,7 @@ import holidays
 import numpy as np
 from scipy import stats
 from datetime import date, timedelta
+from sktime.transformations.series.lag import Lag
 from dateutil.relativedelta import relativedelta
 import os
 
@@ -36,15 +37,16 @@ class Preprocessing():
 
         return train_df, eval_df, test_df
 
-    def standardize(self, df: pd.DataFrame):
+    def normalise(self, df: pd.DataFrame):
         numeric_cols = df.select_dtypes(include=[np.number]).columns
         df[numeric_cols] = df[numeric_cols].astype(float)
         
         numeric_df = df.loc[:, numeric_cols]
-        standardized_df = (numeric_df - numeric_df.mean()) / numeric_df.std()
+        normalized_df = (numeric_df - numeric_df.min()) / (numeric_df.max() - numeric_df.min())
 
-        df.loc[:, numeric_cols] = standardized_df
+        df.loc[:, numeric_cols] = normalized_df
         return df
+
     
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
@@ -184,7 +186,7 @@ class Preprocessing():
         # Remove outliers
         df = self.remove_outliers_zscore(df, threshold=3)
         print(f"After remove_outliers_zscore: {len(df)}")
-        df = self.standardize(df)
+        df = self.normalise(df)
         print(f"After standardize: {len(df)}")
 
         #getting the season
