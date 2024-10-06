@@ -15,25 +15,22 @@ class Preprocessing():
         self._raw = pd.read_csv(raw_data)
         self._raw.columns = self._raw.columns.str.strip()
 
-    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10, testing_months: list = [i + 1 for i in range(12)]):
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
         try:
             train + eval + test == 100
         except:
             raise ValueError("The train, eval and test percentages don't add up to 100")
         
-        df['date'] = pd.to_datetime(df['date'])
         rows = len(df)
 
         train_idx = int(train/100 * rows)
         eval_size = int((eval)/100 * rows)
         eval_idx = train_idx + eval_size
+        print(f"train: {train_idx}, eval: {eval_idx}, test: {eval_idx + 1}")
         
-        train_df = df[: train_idx]
-        eval_df = df[train_idx:eval_idx]
-        test_df = df[eval_idx:]
-
-        # Only the months in 'testing_months'
-        test_df = test_df.loc[test_df['date'].dt.month.isin(testing_months)]
+        train_df = df.iloc[: train_idx]
+        eval_df = df.iloc[train_idx:eval_idx]
+        test_df = df.iloc[eval_idx:]
 
         return train_df, eval_df, test_df
 
@@ -46,7 +43,6 @@ class Preprocessing():
 
         df.loc[:, numeric_cols] = normalized_df
         return df
-
     
     def _get_season(self,month: int):
         if month in [12, 1, 2]:
@@ -92,6 +88,7 @@ class Preprocessing():
         - df_with_lags (pd.DataFrame): The dataframe with lagging features added.
         """
         df_with_lags = df.copy()
+        df_with_lags.index = pd.to_datetime(df_with_lags['date'])
         if lags == None:
             lags = [1, 2, 3]
         lagger = Lag(lags, index_out='original')
@@ -127,7 +124,6 @@ class Preprocessing():
             df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1)
             print(df_lagged.head())    
         return df
-
 
     def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
         
@@ -174,22 +170,28 @@ class Preprocessing():
         df = pd.get_dummies(df, columns=['season'], prefix='is')
         return df
     
-    def feature_engineering_pipeline(self, df: pd.DataFrame, train:bool=False):
-        # df = pd.read_csv('../data/processed/merged/merged_first.csv')
+    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False):
         target_columns = ['NO2', 'O3']
         print(f"Before feature_engineering_pipeline: {len(df)}")
+        df.index = pd.to_datetime(df['date'])
         
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()
-        df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TN', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24'], axis=1, inplace=True)
-        
-        #lagging average
-        df = self.add_lagging_weighted_average(df, target_columns, years=3, weight_decay=0.9, train=train)
-        print(f"After lagging_average: {len(df)}")
+        if feature == 'NO2':
+            df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24', 'DDVEC', 'TXH', 'T10NH', 'PG', 'DR', ], axis=1)
+        elif feature == 'O3':
+            df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG','TNH', 'TN', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH'], axis=1)
         
         # add rolling averages
-        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn', 'NO2_lagging_avg_3y', 'O3_lagging_avg_3y'])
+        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn'])
         print(f"After rolling_average: {len(df)}")
+        
+        # Add lagging features
+        df.index = pd.to_datetime(df['date'])
+        df = self.add_lagging_features(df, feature_columns=[feature], lags=[1, 2, 3])
+        
+        # Add lagged average
+        df = self.add_lagged_average(df, feature_columns=[feature], lags=[365, 730, 1095]) 
         
         # Remove outliers
         df = self.remove_outliers_zscore(df, threshold=3)

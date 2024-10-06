@@ -9,27 +9,41 @@ from data.load_pollution import LoadPollution
 
 
 if __name__ == "__main__":
+    print('Preprocessing Data')
     preprocess = Preprocessing()
     load = LoadPollution()
     root = os.getcwd()
     file_path = os.path.join(root, 'data', 'raw', 'merged.csv')
     data = pd.read_csv(file_path)
+    data.index = pd.to_datetime(data['date'])
 
 
     # Split Data
     testing_months = [4, 7, 10, 12]
-    train, eval, test = preprocess.split(data, testing_months=testing_months)
-
+    dataNO2 = data.copy()
+    dataO3 = data.copy()
+    trainNO2, evalNO2, testNO2 = preprocess.split(dataNO2)
+    trainO3, evalO3, testO3 = preprocess.split(dataO3)
+    
+    print(len(trainNO2), len(evalNO2), len(testNO2))
+    print(len(trainO3), len(evalO3), len(testO3))
     # Preprocess
-
-    print(f"train: {len(train)}, eval: {len(eval)}, test: {len(test)}")
-    processed_train = preprocess.feature_engineering_pipeline(train)
+    trainNO2 = preprocess.feature_engineering_pipeline(trainNO2, feature='NO2')
+    evalNO2 = preprocess.feature_engineering_pipeline(evalNO2, feature='NO2')
+    testNO2 = preprocess.feature_engineering_pipeline(testNO2, feature='NO2')
+    # Only the months in 'testing_months'
+    testNO2 = testNO2.loc[testNO2.index.month.isin(testing_months)]
     
-    processed_eval = preprocess.feature_engineering_pipeline(eval)
-    
-    processed_test = preprocess.feature_engineering_pipeline(test)
+    trainO3 = preprocess.feature_engineering_pipeline(trainO3, feature='O3')
+    evalO3 = preprocess.feature_engineering_pipeline(evalO3, feature='O3')
+    testO3 = preprocess.feature_engineering_pipeline(testO3, feature='O3')
+    testO3 = testO3.loc[testO3.index.month.isin(testing_months)]
 
     # Save in .csv file
-    processed_train.to_csv(root + os.path.join('\data', 'processed', 'processed_train.csv'), index=False)
-    processed_eval.to_csv(root + os.path.join('\data', 'processed', 'processed_eval.csv'), index=False)
-    processed_test.to_csv(root + os.path.join('\data', 'processed', 'processed_test.csv'), index=False)
+    trainNO2.to_csv(root + os.path.join('\data', 'processed', 'trainNO2.csv'), index=False)
+    evalNO2.to_csv(root + os.path.join('\data', 'processed', 'evalNO2.csv'), index=False)
+    testNO2.to_csv(root + os.path.join('\data', 'processed', 'testNO2.csv'), index=False)
+    trainO3.to_csv(root + os.path.join('\data', 'processed', 'trainO3.csv'), index=False)
+    evalO3.to_csv(root + os.path.join('\data', 'processed', 'evalO3.csv'), index=False)
+    testO3.to_csv(root + os.path.join('\data', 'processed', 'testO3.csv'), index=False)
+    print('Data Preprocessed and Saved')
