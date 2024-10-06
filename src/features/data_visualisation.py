@@ -33,7 +33,8 @@ class Plotter():
             plt.figure(figsize=(12, 6))
             plt.plot([x[i] for x in predictions], label=f'Predicted {feature_name}')
             if truth is not None:
-                plt.plot(truth, label=f'Actual {feature_name}')
+                truth_day = truth[f'Day_{i+1}']
+                plt.plot(truth_day, label=f'Actual {feature_name}')
             plt.title(f'{feature_name} Predictions for day {i+1}')
             plt.legend()
             plt.show()

@@ -199,7 +199,6 @@ class Preprocessing():
         print(f"After rolling_average: {len(df)}")
         
         # Add lagging features
-        df.index = pd.to_datetime(df['date'])
         df = self.add_lagging_features(df, feature_columns=[feature], lags=[1, 2, 3])
         
         # Add lagged average
@@ -218,7 +217,8 @@ class Preprocessing():
         # adding holiday
         df = self.add_is_working_day_column(df)
 
-        # design dataset with only relevant columns (without date, timestampt, YYYYMMDD,# stn)
+        # Drop the 'date' column
+        df.index = pd.to_datetime(df['date'])
         df = df.drop(['date'], axis=1)
 
         # Convert categorical columns to one-hot encoding
@@ -248,6 +248,7 @@ class Preprocessing():
                             [label_day1, label_day2, label_day3)].
         """
         labels = []
+        df.set_index('date', inplace=True)
         
         # Iterate over the data points
         for i in range(len(df) - 3):  # Can't get the labels for last three days
