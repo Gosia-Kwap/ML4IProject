@@ -81,47 +81,6 @@ class Preprocessing():
 
         return df
     
-    def add_lagging_weighted_average(self,df: pd. DataFrame, feature_columns: list, years: int = 3, weight_decay:int = 0.9, train:bool = False) -> pd.DataFrame:
-        """
-        Adds lagging weighted average for the specified features over the same date in previous years.
-        """
-        df = df.copy()
-        df.index = df['date']
-        df['date'] = pd.to_datetime(df['date'])
-        lagging_features = pd.DataFrame(index=df.index)
-
-        for feature in feature_columns:
-            weighted_avg = pd.Series(0, index=df.index, dtype='float64')
-            for i, current_date in enumerate(df.index):
-                total_weight = 0
-                weighted_sum = 0
-                
-                for year_offset in range(1, years + 1):
-                    past_date = current_date - pd.DateOffset(years=year_offset)
-                    if past_date in df.index:
-                        weight = weight_decay ** year_offset
-                        
-                        weighted_sum += df.loc[past_date, feature] * weight
-                        total_weight += weight   
-                    elif not train:
-                        if past_date in self._raw['date']:
-                            weight = weight_decay ** year_offset
-                            weighted_sum += self._raw.loc[past_date, feature] * weight
-                            total_weight += weight
-
-
-                        
-                if total_weight > 0:
-                    weighted_avg.iloc[i] = weighted_sum / total_weight
-                else:
-                    weighted_avg.iloc[i] = df.loc[current_date, feature]
-
-            lagging_features[f'{feature}_lagging_avg_{years}y'] = weighted_avg
-
-        df_with_lagging_avg = pd.concat([df, lagging_features], axis=1)
-        
-        return df_with_lagging_avg
-    
     def add_lagging_features(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
         """
         Adds lagging features to the dataset.
@@ -137,50 +96,38 @@ class Preprocessing():
         df_with_lags = df.copy()
         if lags == None:
             lags = [1, 2, 3]
-        
+        lagger = Lag(lags, index_out='original')
         for feature in feature_columns:
-            for lag in lags:
-                lagged_feature = Lag(lag).fit_transform(df[feature])
-                df_with_lags[f'{feature}_lag_{lag}days'] = lagged_feature
-                if df_with_lags[f'{feature}_lag_{lag}days'].isnull().all():
-                    df_with_lags[f'{feature}_lag_{lag}days'] = df[feature]
+            lagged_feature = lagger.fit_transform(df[feature])
+            for i in range(len(lags)):
+                df_with_lags[f'{feature}_lag_{lags[i]}days'] = lagged_feature.iloc[:,i]
+                df_with_lags[f'{feature}_lag_{lags[i]}days'].fillna(df[feature], inplace=True)
         
         return df_with_lags
     
-    def add_lagged_average(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
-        """
-        Returns average of the lagged features for the specified columns.
-
-        Args:
-            df (pd.DataFrame): _description_
-            feature_columns (list): _description_
-            lags (list): _description_
-
-        Returns:
-            pd.DataFrame: _description_
-        """
-        
-        lag_transformer = Lag(lags)
-        df_copy = df.copy()
+    def add_lagged_average(self, df, feature_columns, lags=None):
         if lags == None:
             lags = [365, 730, 1095]
+        lag_transformer = Lag(lags=lags, index_out='original')
+        df_copy = df.copy()
 
         for feature in feature_columns:
             df_lagged = lag_transformer.fit_transform(df_copy[feature])
-            #if lag is not available, replace with the mean of the column
-            for datapoint in df_lagged:
-                if pd.isnull(datapoint).all():
-                    df_lagged = df_lagged.fillna(df_lagged.mean())
 
-            df_lagged.columns = ['lag_1_year_{feature}', 'lag_2_years_{feature}', 'lag_3_years_{feature}']
-
-            weights = [0.5, 0.3, 0.2]
-
-            df_lagged['weighted_average'] = (df_lagged['lag_1_year_{feature}'] * weights[0] +
-                                    df_lagged['lag_2_years_{feature}'] * weights[1] +
-                                    df_lagged['lag_3_years_{feature}'] * weights[2])
-            df = pd.concat([df, df_lagged], axis=1)
             
+            # When the lag is NaN, fill it with the original value
+            for i in range(len(lags)):
+                df_lagged.iloc[:, i].fillna(df_copy[feature], inplace=True)
+
+            df_lagged.columns = [f'lag_1_year_{feature}', f'lag_2_years_{feature}', f'lag_3_years_{feature}']
+            weights = [0.5, 0.3, 0.2]
+            print(df_lagged)
+
+            df_lagged[f'weighted_average_{feature}'] = (df_lagged[f'lag_1_year_{feature}'] * weights[0] +
+                                    df_lagged[f'lag_2_years_{feature}'] * weights[1] +
+                                    df_lagged[f'lag_3_years_{feature}'] * weights[2])
+            df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1)
+            print(df_lagged.head())    
         return df
 
 
