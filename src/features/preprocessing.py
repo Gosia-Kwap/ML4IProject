@@ -247,12 +247,6 @@ class Preprocessing():
         - labels (np.array): An array or DataFrame where each row contains: 
                             [label_day1, label_day2, label_day3)].
         """
-        if target == 'NO2':
-            col_drop = 'O3'
-        else:
-            col_drop = 'NO2'
-
-        df = df.drop([col_drop], axis = 1)
         labels = []
         
         # Iterate over the data points
