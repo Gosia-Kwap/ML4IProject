@@ -278,11 +278,11 @@ class Preprocessing():
         
         return df
     
-
+    
     def apply_log_transform(self, data:np.array):
         data = data.abs()+1
         return np.log1p(data)
-    
+
     def create_labels(self, df: pd.DataFrame, target: str ='NO2', to_df: bool = True )-> tuple:
         # print(df.columns)
         
@@ -291,12 +291,12 @@ class Preprocessing():
         
         Args:
         - df (pd.DataFrame): The input dataframe containing pollution data.
-        - no2_col (str): The name of the NO2 column.
-        - o3_col (str): The name of the O3 column.
+        - target (str): The name of the target column.
+        - to_df (bool): returns X and y as DataFrames.
         
         Returns:
-        - labels (np.array): An array where each row contains three tuples: 
-                            [(NO2_day1, O3_day1), (NO2_day2, O3_day2), (NO2_day3, O3_day3)].
+        - labels (np.array): An array or DataFrame where each row contains: 
+                            [label_day1, label_day2, label_day3)].
         """
         if target == 'NO2':
             col_drop = 'O3'
