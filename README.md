@@ -1,13 +1,13 @@
 # Monitoring and Forecasting Air Pollution in Utrecht using Machine Learning
 
 This is the repository for air pollution forecasting for the Machine Learning for Industry course. 
-For now, this repository only includes the data collection and data preprocessing part of the project.
-In the future, model training, evaluation, deployment, the results, and the conclusion of the project can be found here. 
 
 Using API's, the data has been collected from two governmental websites (RIVM and KNMI). This data was merged into one dataset to do feature engineering. 
 Some additional features were created and the correlation between the final features was inspected, resulting in the removal of highly correlated features. 
 Lagging features and rolling average features were added for more accurate prediction
 Standardization was applied to the data to ensure fixed ranges of the data. 
+
+Several separate models were developed to predict the pollution levels of NO2 and O3.
 
 ## Instructions:
 
