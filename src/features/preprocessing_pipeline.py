@@ -12,7 +12,7 @@ if __name__ == "__main__":
     print('Preprocessing Data')
     preprocess = Preprocessing()
     load = LoadPollution()
-    root = os.getcwd()
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     file_path = os.path.join(root, 'data', 'raw', 'merged.csv')
     data = pd.read_csv(file_path)
     data.index = pd.to_datetime(data['date'])

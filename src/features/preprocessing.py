@@ -7,6 +7,8 @@ from sktime.transformations.series.lag import Lag
 from dateutil.relativedelta import relativedelta
 import os
 
+from zmq import EVENT_CLOSE_FAILED
+
 
 class Preprocessing():
     def __init__(self):
@@ -158,6 +160,16 @@ class Preprocessing():
             exclude_columns = []
 
         columns_to_include = [col for col in df.columns if col not in exclude_columns]
+        """
+        ## ADDED FOR TRAIN and EVAL ###
+        # for all features look up in old raw data table
+        if df.rolling(window=window) in self._raw['date'].index:
+            rolling_df = self._raw[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True) # making sure NaN vales are not included
+        else:
+            rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
+            
+        ###### Up until here ####
+        """
         rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
         rolling_df = rolling_df.add_suffix(f'_rolling_avg_{window}d')
         df_with_rolling_avg = pd.concat([df, rolling_df], axis=1)

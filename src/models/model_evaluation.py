@@ -30,11 +30,12 @@ class Evalutor:
     
 
     def _r2_metric(self, y_true, y_pred):
+        
         ss_res = tf.reduce_sum(tf.square(y_true - y_pred))
         ss_tot = tf.reduce_sum(tf.square(y_true - tf.reduce_mean(y_true)))
         return 1 - ss_res / (ss_tot + tf.keras.backend.epsilon())
 
-    def _plot_loss(self, history):
+    def plot_loss(self, history):
         plt.figure(figsize=(10, 5))
         plt.plot(history.history['loss'], label='Training Loss')
         plt.plot(history.history['val_loss'], label='Validation Loss')
@@ -45,7 +46,7 @@ class Evalutor:
         plt.grid(True)
         plt.show()
 
-    def evaluate(self, model, history, x_train, y_train, x_test, y_test, feature):
+    def evaluate(self, model, x_train, y_train, x_test, y_test, feature):
         plot = Plotter()
         y_train_pred = model.predict(x_train)
         y_test_pred = model.predict(x_test)
@@ -59,4 +60,4 @@ class Evalutor:
             y_test_pred = y_test_pred.reshape(shape[0], shape[2])
             y_test = y_test.reshape(shape[0], shape[2])
             plot.plot_pred_vs_true(y_test_pred[:,i], y_test[:, i], feature)
-        self._plot_loss(history)
+        
