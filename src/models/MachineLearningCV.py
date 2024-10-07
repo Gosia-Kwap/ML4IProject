@@ -23,6 +23,7 @@ class MachineLearningCV(ABC):
         search_cv.fit(X_train, y_train)
         print(f'Best Hyperparameters: {search_cv.best_params_}')
         self.best_params = search_cv.best_params_
+        self.base_model.set_params(**self.best_params)
 
     def walk_forward_validation(self, X, y, n_train, n_val):
         mse_values = [] 
