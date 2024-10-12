@@ -1,0 +1,9 @@
+# OS files
+.DS_Store
+
+# Docker
+*.dockerignore
+
+# Python caches
+__pycache__/
+*.py[cod]
