@@ -7,6 +7,7 @@ from sktime.transformations.series.lag import Lag
 from dateutil.relativedelta import relativedelta
 import os
 
+from torch import le
 from zmq import EVENT_CLOSE_FAILED
 
 
@@ -28,11 +29,12 @@ class Preprocessing():
         train_idx = int(train/100 * rows)
         eval_size = int((eval)/100 * rows)
         eval_idx = train_idx + eval_size
-        print(f"train: {train_idx}, eval: {eval_idx}, test: {eval_idx + 1}")
         
         train_df = df.iloc[: train_idx]
         eval_df = df.iloc[train_idx:eval_idx]
         test_df = df.iloc[eval_idx:]
+        
+        print(f"train: {len(train_df)}, eval: {len(eval_df)}, test: {len(test_df)}")
 
         return train_df, eval_df, test_df
 
@@ -118,13 +120,11 @@ class Preprocessing():
 
             df_lagged.columns = [f'lag_1_year_{feature}', f'lag_2_years_{feature}', f'lag_3_years_{feature}']
             weights = [0.5, 0.3, 0.2]
-            print(df_lagged)
 
             df_lagged[f'weighted_average_{feature}'] = (df_lagged[f'lag_1_year_{feature}'] * weights[0] +
                                     df_lagged[f'lag_2_years_{feature}'] * weights[1] +
                                     df_lagged[f'lag_3_years_{feature}'] * weights[2])
-            df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1)
-            print(df_lagged.head())    
+            df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1) 
         return df
 
     def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
@@ -232,9 +232,7 @@ class Preprocessing():
         data = data.abs()+1
         return np.log1p(data)
 
-    def create_labels(self, df: pd.DataFrame, target: str ='NO2', to_df: bool = True )-> tuple:
-        # print(df.columns)
-        
+    def create_labels(self, df: pd.DataFrame, target: str ='NO2', to_df: bool = True )-> tuple:        
         """
         Create labels for predicting pollution levels in the next three days.
         
