@@ -93,6 +93,7 @@ class Preprocessing():
         """
         df_with_lags = df.copy()
         df_with_lags.index = pd.to_datetime(df_with_lags['date'])
+        df_with_lags = df_with_lags.asfreq('D', method='pad')
         if lags == None:
             lags = [1, 2, 3]
         lagger = Lag(lags, index_out='original')
@@ -127,24 +128,48 @@ class Preprocessing():
             df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1) 
         return df
 
-    def remove_outliers_zscore(self, data: pd.DataFrame, threshold: int = 3):
+    def remove_outliers_with_extreme_event_detection(self, data: pd.DataFrame, threshold: int = 3, window_size: int = 3) -> pd.DataFrame:
         
         ignore_columns = ['date']
         numerical_columns = data.drop(columns=ignore_columns).select_dtypes(include=[np.number]).columns
         
-        # Calculate Z-scores for the significant features
+        # Calculate Z-scores for the numerical columns
         z_scores = np.abs(stats.zscore(data[numerical_columns], nan_policy='omit'))
         outlier_mask = z_scores > threshold
+        outlier_mask = pd.DataFrame(outlier_mask, columns=numerical_columns)
+        outlier_mask.reset_index()
+        print(f"Found {np.sum(outlier_mask.values)} outliers.")
+
+        # Identify rows with multiple outliers
         outlier_counts = np.sum(outlier_mask, axis=1)
+
+        # Set a condition for consecutive days with multiple outliers
+        extreme_event_rows = []
+        for i in range(len(outlier_counts) - window_size + 1):
+            # Check if the sum of outliers across the window exceeds a threshold
+            window_outliers = outlier_counts[i:i + window_size]
+            if np.all(window_outliers >= 2):
+                extreme_event_rows.extend(range(i, i + window_size))
         
-        # Keep rows with no more than one outlier in significant features
-        cleaned_data = data[outlier_counts != 1]
+        # Remove duplicates
+        extreme_event_rows = sorted(set(extreme_event_rows))
         
-        # Print the number of removed rows 
-        removed_rows = len(data) - len(cleaned_data)
-        print(f"Removed {removed_rows} rows with singular outlier.")
+        # Replace singular outliers with the previous day's value, but ignore extreme event rows
+        singular_outlier_rows = np.where((outlier_counts >= 1) & (outlier_counts <= 2))[0]
+        for idx in singular_outlier_rows:
+            if idx in extreme_event_rows:
+                continue
+            for col_idx in (numerical_columns):
+                if outlier_mask.loc[outlier_mask.index[idx], col_idx]:
+                    if idx > 0:  
+                        data.loc[data.index[idx], col_idx] = data.loc[data.index[idx - 1], col_idx]
+    
         
-        return cleaned_data
+        replaced_values = len(singular_outlier_rows) - len([r for r in singular_outlier_rows if r in extreme_event_rows])
+        print(f"Replaced {replaced_values} singular outlier values with the previous day's value.")
+        print(f"Skipped {len(extreme_event_rows)} rows identified as part of extreme weather events.")
+        
+        return data
 
     def uncorrelated_features(self, df: pd.DataFrame, target_columns: list):
         top_features = []
@@ -187,12 +212,24 @@ class Preprocessing():
         print(f"Before feature_engineering_pipeline: {len(df)}")
         df.index = pd.to_datetime(df['date'])
         
+        # Drop columns that are not needed
+        df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
+        
+        # Remove outliers
+        df = self.remove_outliers_with_extreme_event_detection(df, threshold=3)
+        print(f"After removing the outliers: {len(df)}")
+
+        
+        
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()
+        
+        df = df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH'], axis=1)
         if feature == 'NO2':
-            df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TX', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'EV24', 'DDVEC', 'TXH', 'T10NH', 'PG', 'DR', ], axis=1)
+            df = df.drop(['TX', 'EV24',  'PG'], axis=1)
         elif feature == 'O3':
-            df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen','PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG','TNH', 'TN', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH'], axis=1)
+            df = df.drop([ 'TN'], axis=1)
+        
         
         # add rolling averages
         df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn'])
@@ -204,9 +241,6 @@ class Preprocessing():
         # Add lagged average
         df = self.add_lagged_average(df, feature_columns=[feature], lags=[365, 730, 1095]) 
         
-        # Remove outliers
-        df = self.remove_outliers_zscore(df, threshold=3)
-        print(f"After remove_outliers_zscore: {len(df)}")
         df = self.normalise(df)
         print(f"After standardize: {len(df)}")
 
