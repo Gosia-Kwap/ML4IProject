@@ -1,6 +1,6 @@
 import pandas as pd
-from load_weather import LoadWeather
-from load_pollution import LoadPollution
+from .load_weather import LoadWeather
+from .load_pollution import LoadPollution
 
 
 def clean_data(data: pd.DataFrame): 
