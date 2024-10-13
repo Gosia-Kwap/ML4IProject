@@ -9,11 +9,28 @@ from .load_abc import LoadABC
 class LoadWeather(LoadABC):
     
      
-    def _is_numeric_line(self,line: str):
-            parts = line.split(',')
-            return all(part.strip().replace('.', '', 1).isdigit() for part in parts if part.strip())
+    def _is_numeric_line(self,line: str) -> bool:
+        """Check if a line is numeric.
 
-    def _txt_to_df(self,txt_file: str):
+        Args:
+            line (str): The line to check.
+
+        Returns:
+            bool: True if the line is numeric, False otherwise.
+        """
+        parts = line.split(',')
+        return all(part.strip().replace('.', '', 1).isdigit() for part in parts if part.strip())
+
+    def _txt_to_df(self,txt_file: str) -> pd.DataFrame:
+        """
+        Convert a  .txt file to a pandas DataFrame.
+
+        Args:
+            txt_file (str): The contents of the .txt file as a string.
+
+        Returns:
+            pd.DataFrame: The DataFrame of the numeric data.
+        """
         start_idx = None
         lines = txt_file.splitlines()
 
@@ -25,8 +42,22 @@ class LoadWeather(LoadABC):
 
         return df
 
-    def get_data(self, station_id: int, start_date: str, end_date: str):
+    def get_data(self, station_id: int, start_date: str, end_date: str) -> pd.DataFrame:
 
+        """
+        Retrieves data from the KNMI website for a given station and time period.
+
+        Args:
+            station_id (int): The id of the station to retrieve data from.
+            start_date (str): The start date of the data to retrieve (inclusive).
+            end_date (str): The end date of the data to retrieve (inclusive).
+
+        Returns:
+            pd.DataFrame: The DataFrame containing the retrieved data.
+
+        Raises:
+            KeyError: If the request fails.
+        """
         url = "https://www.daggegevens.knmi.nl/klimatologie/daggegevens"
 
         # start_date_str = start_date.strftime('%Y%m%d')

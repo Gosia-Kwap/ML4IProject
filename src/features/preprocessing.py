@@ -9,12 +9,45 @@ import os
 
 class Preprocessing():
     def __init__(self):
+        """
+        Constructor for Preprocessing class.
+        
+        Loads the raw data from 'data/raw/merged.csv' and stores it
+        in the class attribute _raw. The columns are stripped of
+        leading and trailing whitespace.
+        """
+        
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
         raw_data = os.path.join(root, 'data', 'raw', 'merged.csv')
         self._raw = pd.read_csv(raw_data)
         self._raw.columns = self._raw.columns.str.strip()
 
-    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10):
+    def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10)-> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """
+        Splits a given DataFrame into three parts: train, eval, and test.
+        
+        The train, eval, and test sizes are given as percentages of the total DataFrame size.
+        
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to split.
+        train : int, default = 70
+            The percentage of the total DataFrame size for the training set.
+        eval : int, default = 20
+            The percentage of the total DataFrame size for the evaluation set.
+        test : int, default = 10
+            The percentage of the total DataFrame size for the test set.
+        
+        Returns
+        -------
+        train_df : pd.DataFrame
+            The training DataFrame.
+        eval_df : pd.DataFrame
+            The evaluation DataFrame.
+        test_df : pd.DataFrame
+            The test DataFrame.
+        """
         try:
             train + eval + test == 100
         except:
@@ -34,7 +67,21 @@ class Preprocessing():
 
         return train_df, eval_df, test_df
 
-    def normalise(self, df: pd.DataFrame):
+    def normalise(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Normalizes all numeric columns of a given DataFrame to values between 0 and 1.
+        
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to normalize.
+        
+        Returns
+        -------
+        pd.DataFrame
+            The normalized DataFrame.
+        """
+        
         numeric_cols = df.select_dtypes(include=[np.number]).columns
         df[numeric_cols] = df[numeric_cols].astype(float)
         
@@ -44,7 +91,20 @@ class Preprocessing():
         df.loc[:, numeric_cols] = normalized_df
         return df
     
-    def _get_season(self,month: int):
+    def _get_season(self,month: int) -> str:
+        """
+        Determine the season of the given month.
+
+        Parameters
+        ----------
+        month : int
+            The month as an integer (1-12).
+
+        Returns
+        -------
+        str
+            The season as a string ('Winter', 'Spring', 'Summer', 'Autumn').
+        """
         if month in [12, 1, 2]:
             return 'Winter'
         elif month in [3, 4, 5]:
@@ -54,8 +114,22 @@ class Preprocessing():
         else:
             return 'Autumn'
         
-    def add_is_working_day_column(self,df: pd.DataFrame, country_code:str = 'NL'):
-    
+    def add_is_working_day_column(self,df: pd.DataFrame, country_code:str = 'NL') -> pd.DataFrame:
+        """
+        Adds a column 'is_working_day' to the given DataFrame
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to add the column to.
+        country_code : str, optional
+            The country code to use for public holidays (Default is 'NL').
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the 'is_working_day' column added.
+        """
         df['date'] = pd.to_datetime(df['date'])
 
         # Get the list of public holidays for the specified country
@@ -76,17 +150,26 @@ class Preprocessing():
         return df
     
     def add_lagging_features(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+       
         """
-        Adds lagging features to the dataset.
-        
-        Args:
-        - df (pd.DataFrame): The input dataframe.
-        - feature_columns (list): The list of columns to add lagging features for.
-        - lags (list): The list of lag values to add.
-        
-        Returns:
-        - df_with_lags (pd.DataFrame): The dataframe with lagging features added.
+        Adds lagging features to the given DataFrame.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to add the lagging features to.
+        feature_columns : list
+            The columns to add lagging features for.
+        lags : list, default = [1, 2, 3]
+            The lags to use for the lagging features.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the lagging features added.
         """
+        
+        
         df_with_lags = df.copy()
         df_with_lags.index = pd.to_datetime(df_with_lags['date'])
         df_with_lags = df_with_lags.asfreq('D', method='pad')
@@ -101,7 +184,24 @@ class Preprocessing():
         
         return df_with_lags
     
-    def add_lagged_average(self, df, feature_columns, lags=None):
+    def add_lagged_average(self, df: pd.DataFrame, feature_columns: list, lags=None) -> pd.DataFrame:
+        """
+        Adds a column with the weighted average of the specified feature over the given lags.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to add the column to.
+        feature_columns : list
+            The columns to add the weighted average for.
+        lags : list, default = None
+            The lags to use for the weighted average.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the column added.
+        """
         if lags == None:
             lags = [365, 730, 1095]
         lag_transformer = Lag(lags=lags, index_out='original')
@@ -126,6 +226,23 @@ class Preprocessing():
 
     def remove_outliers_with_extreme_event_detection(self, data: pd.DataFrame, threshold: int = 3, window_size: int = 3) -> pd.DataFrame:
         
+        """
+        Removes outliers from the given DataFrame.
+
+        Parameters
+        ----------
+        data : pd.DataFrame
+            The DataFrame to remove outliers from.
+        threshold : int, default = 3
+            The Z-score threshold above which a value is considered an outlier.
+        window_size : int, default = 3
+            The number of consecutive days to check for an extreme weather event.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the outliers removed.
+        """
         ignore_columns = ['date']
         numerical_columns = data.drop(columns=ignore_columns).select_dtypes(include=[np.number]).columns
         
@@ -167,7 +284,22 @@ class Preprocessing():
         
         return data
 
-    def uncorrelated_features(self, df: pd.DataFrame, target_columns: list):
+    def uncorrelated_features(self, df: pd.DataFrame, target_columns: list) -> pd.DataFrame:
+        """
+        Finds the uncorrelated features for the given target columns.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to find the uncorrelated features for.
+        target_columns : list
+            The columns to find the uncorrelated features for.
+
+        Returns
+        -------
+        list
+            A list of the uncorrelated features.
+        """
         top_features = []
         for target in target_columns:   
             correlations = df.corr()[target].abs()
@@ -176,9 +308,24 @@ class Preprocessing():
 
         return list(set(top_features))
 
-    def add_rolling_average(self, df:pd.DataFrame, window: int=7, exclude_columns: list = None):
+    def add_rolling_average(self, df:pd.DataFrame, window: int=7, exclude_columns: list = None) -> pd.DataFrame:
+        """
+        Adds a rolling average column to the given DataFrame.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to add the column to.
+        window : int, default = 7
+            The size of the rolling window.
+        exclude_columns : list, default = None
         if exclude_columns is None:
             exclude_columns = []
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the rolling average column added.
+        """
 
         columns_to_include = [col for col in df.columns if col not in exclude_columns]
         
@@ -188,13 +335,39 @@ class Preprocessing():
         
         return df_with_rolling_avg
 
-    def add_season(self, df: pd.DataFrame):
+    def add_season(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds a column 'season' to the given DataFrame.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to add the column to.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with the 'is_season' column added.
+        """
         df['date'] = pd.to_datetime(df['date'])
         df['season'] = df['date'].dt.month.apply(self._get_season)
         df = pd.get_dummies(df, columns=['season'], prefix='is')
         return df
     
     def handle_nan(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Replaces NaNs in the given DataFrame with the previous day's value and drops rows with remaining NaNs.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to handle NaNs in.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame with NaNs replaced and rows with remaining NaNs dropped.
+        """
         # Replace NaNs with the previous day's value
         df.fillna(method='ffill', inplace=True)
     
@@ -204,6 +377,23 @@ class Preprocessing():
         return df
     
     def perform_pca(self, df: pd.DataFrame, target: str, n_components: int = 14) -> pd.DataFrame:
+        """
+        Applies Principal Component Analysis to the given DataFrame, separating features from the target variable.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to apply PCA to.
+        target : str
+            The target variable to separate from the features.
+        n_components : int, default = 14
+            The number of components to retain from the PCA transformation.
+
+        Returns
+        -------
+        pd.DataFrame
+            A DataFrame with the PCA results, including the target variable.
+        """
         # Separate features and target variable
         X = df.drop(columns=[target])
         y = df[target]
@@ -220,23 +410,42 @@ class Preprocessing():
 
         return df_pca
         
-    def apply_log_transform(self, data:np.array):
+    def apply_log_transform(self, data:np.array) -> np.array:
+        """
+        Applies a log transformation to the given array.
+
+        Parameters
+        ----------
+        data : np.array
+            The array to transform.
+
+        Returns
+        -------
+        np.array
+            The transformed array.
+        """
+        
         data = data.abs()+1
         return np.log1p(data)
 
-    def create_labels(self, df: pd.DataFrame, target: str ='NO2', to_df: bool = True )-> tuple:        
+    def create_labels(self, df: pd.DataFrame, target: str ='NO2', to_df: bool = True )-> tuple:      
         """
         Create labels for predicting pollution levels in the next three days.
-        
-        Args:
-        - df (pd.DataFrame): The input dataframe containing pollution data.
-        - target (str): The name of the target column.
-        - to_df (bool): returns X and y as DataFrames.
-        
-        Returns:
-        - labels (np.array): An array or DataFrame where each row contains: 
-                            [label_day1, label_day2, label_day3)].
-        """
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to create labels for.
+        target : str, default = 'NO2'
+            The target variable to use for creating the labels.
+        to_df : bool, default = True
+            Whether to return the labels as a DataFrame or as a numpy array.
+
+        Returns
+        -------
+        tuple
+            A tuple containing the truncated DataFrame and the labels, either as a DataFrame or a numpy array with the following structure: [label_day1, label_day2, label_day3)].
+        """ 
         labels = []
         df.set_index('date', inplace=True)
         
@@ -256,7 +465,39 @@ class Preprocessing():
         else:
             return truncated_df, labels   
     
-    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False):
+    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False) -> pd.DataFrame:
+        """
+        A pipeline for feature engineering for the given DataFrame and feature.
+
+        This pipeline does the following:
+        1. Drop columns that are not needed
+        2. Remove outliers
+        3. Drop features that are too correlated or not relevant
+        4. Handle missing values
+        5. Add rolling averages
+        6. Add lagging features
+        7. Add lagged averages
+        8. Normalise the data
+        9. Add season
+        10. Add holiday
+        11. Drop the 'date' column
+        12. Convert categorical columns to one-hot encoding
+        13. Perform a PCA on the features
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+            The DataFrame to apply the pipeline to.
+        feature : str
+            The feature to use in the pipeline.
+        train : bool, default = False
+            Whether this is the training DataFrame.
+
+        Returns
+        -------
+        pd.DataFrame
+            The DataFrame after applying the pipeline.
+        """
         target_columns = ['NO2', 'O3']
         print(f"Before feature_engineering_pipeline: {len(df)}")
         df.index = pd.to_datetime(df['date'])
