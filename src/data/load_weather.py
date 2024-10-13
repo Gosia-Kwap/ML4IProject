@@ -3,7 +3,7 @@ from datetime import datetime
 import io
 import requests
 import pandas as pd
-from load_abc import LoadABC
+from .load_abc import LoadABC
 
 
 class LoadWeather(LoadABC):
