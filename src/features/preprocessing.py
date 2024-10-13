@@ -203,14 +203,21 @@ class Preprocessing():
 
         return df
     
-    def perform_pca(self, df: pd.DataFrame, target: str, n_components:int=14) -> pd.DataFrame:
-        
+    def perform_pca(self, df: pd.DataFrame, target: str, n_components: int = 14) -> pd.DataFrame:
+        # Separate features and target variable
         X = df.drop(columns=[target])
+        y = df[target]
+        
+        # Apply PCA
         pca = PCA(n_components=n_components)
         X_pca = pca.fit_transform(X)
 
+        # Create a DataFrame with PCA results
         df_pca = pd.DataFrame(X_pca, columns=[f'PC{i+1}' for i in range(n_components)])
-        
+
+        # Add the target variable back to the PCA DataFrame
+        df_pca[target] = y.reset_index(drop=True)  # Reset index to align with PCA DataFrame
+
         return df_pca
         
     def apply_log_transform(self, data:np.array):
@@ -308,7 +315,5 @@ class Preprocessing():
         print(f"After PCA: {len(df)}")
         df_for_pca.index = df.index
         
-        
-        
-        return df
+        return df_for_pca
     
