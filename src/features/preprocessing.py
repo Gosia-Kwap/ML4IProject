@@ -2,13 +2,9 @@ import pandas as pd
 import holidays
 import numpy as np
 from scipy import stats
-from datetime import date, timedelta
 from sktime.transformations.series.lag import Lag
-from dateutil.relativedelta import relativedelta
+from sklearn.decomposition import PCA
 import os
-
-from torch import le
-from zmq import EVENT_CLOSE_FAILED
 
 
 class Preprocessing():
@@ -185,16 +181,7 @@ class Preprocessing():
             exclude_columns = []
 
         columns_to_include = [col for col in df.columns if col not in exclude_columns]
-        """
-        ## ADDED FOR TRAIN and EVAL ###
-        # for all features look up in old raw data table
-        if df.rolling(window=window) in self._raw['date'].index:
-            rolling_df = self._raw[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True) # making sure NaN vales are not included
-        else:
-            rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
-            
-        ###### Up until here ####
-        """
+        
         rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
         rolling_df = rolling_df.add_suffix(f'_rolling_avg_{window}d')
         df_with_rolling_avg = pd.concat([df, rolling_df], axis=1)
@@ -207,61 +194,25 @@ class Preprocessing():
         df = pd.get_dummies(df, columns=['season'], prefix='is')
         return df
     
-    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False):
-        target_columns = ['NO2', 'O3']
-        print(f"Before feature_engineering_pipeline: {len(df)}")
-        df.index = pd.to_datetime(df['date'])
-        
-        # Drop columns that are not needed
-        df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
-        
-        # Remove outliers
-        df = self.remove_outliers_with_extreme_event_detection(df, threshold=3)
-        print(f"After removing the outliers: {len(df)}")
+    def handle_nan(self, df: pd.DataFrame) -> pd.DataFrame:
+        # Replace NaNs with the previous day's value
+        df.fillna(method='ffill', inplace=True)
+    
+        # Drop rows where any value is still NaN (meaning the previous value was also NaN)
+        df.dropna(inplace=True)
 
-        
-        
-        # Remove features that are too coorelated or not relevant
-        df.columns = df.columns.str.strip()
-        
-        df = df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH', 'EV24', 'Q'], axis=1)
-        if feature == 'NO2':
-            df = df.drop(['TX', 'SP'], axis=1)
-        elif feature == 'O3':
-            df = df.drop([ 'TN', 'RH', 'PG'], axis=1)
-        
-        
-        # add rolling averages
-        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn'])
-        print(f"After rolling_average: {len(df)}")
-        
-        # Add lagging features
-        df = self.add_lagging_features(df, feature_columns=[feature], lags=[1, 2, 3])
-        
-        # Add lagged average
-        df = self.add_lagged_average(df, feature_columns=[feature], lags=[365, 730, 1095]) 
-        
-        df = self.normalise(df)
-        print(f"After standardize: {len(df)}")
-
-        #getting the season
-        df = self.add_season(df)
-        print(f"After add_season: {len(df)}")
-
-        # adding holiday
-        df = self.add_is_working_day_column(df)
-
-        # Drop the 'date' column
-        df.index = pd.to_datetime(df['date'])
-        df = df.drop(['date'], axis=1)
-
-        # Convert categorical columns to one-hot encoding
-        bool_cols = df.select_dtypes(include=['bool']).columns
-        df[bool_cols] = df[bool_cols].astype(int)
-        
         return df
     
-    
+    def perform_pca(self, df: pd.DataFrame, target: str, n_components:int=14) -> pd.DataFrame:
+        
+        X = df.drop(columns=[target])
+        pca = PCA(n_components=n_components)
+        X_pca = pca.fit_transform(X)
+
+        df_pca = pd.DataFrame(X_pca, columns=[f'PC{i+1}' for i in range(n_components)])
+        
+        return df_pca
+        
     def apply_log_transform(self, data:np.array):
         data = data.abs()+1
         return np.log1p(data)
@@ -296,4 +247,68 @@ class Preprocessing():
         if to_df:
             return truncated_df, labels_df
         else:
-            return truncated_df, labels
+            return truncated_df, labels   
+    
+    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False):
+        target_columns = ['NO2', 'O3']
+        print(f"Before feature_engineering_pipeline: {len(df)}")
+        df.index = pd.to_datetime(df['date'])
+        
+        # Drop columns that are not needed
+        df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
+        
+        # Remove outliers
+        df = self.remove_outliers_with_extreme_event_detection(df, threshold=3)
+        print(f"After removing the outliers: {len(df)}")
+
+        # Remove features that are too coorelated or not relevant
+        df.columns = df.columns.str.strip()
+        df = df.drop( ['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH', 'EV24', 'Q'], axis=1)
+        if feature == 'NO2':
+            df = df.drop(['TX', 'SP'], axis=1)
+        elif feature == 'O3':
+            df = df.drop([ 'TN', 'RH', 'PG'], axis=1)
+            
+        # Handling missing values
+        # performed at this stage so rows are not dropped based on missing values in feature we will drop later
+        df = self.handle_nan(df)
+        
+        # add rolling averages
+        df = self.add_rolling_average(df, window=7, exclude_columns=['is_working_day', 'is_Winter', 'is_Spring', 'is_Summer', 'is_Autumn'])
+        print(f"After rolling_average: {len(df)}")
+        
+        # Add lagging features
+        df = self.add_lagging_features(df, feature_columns=[feature], lags=[1, 2, 3])
+        
+        # Add lagged average
+        df = self.add_lagged_average(df, feature_columns=[feature], lags=[365, 730, 1095]) 
+        
+        df = self.normalise(df)
+        print(f"After standardize: {len(df)}")
+
+        #getting the season
+        df = self.add_season(df)
+        print(f"After add_season: {len(df)}")
+
+        # adding holiday
+        df = self.add_is_working_day_column(df)
+
+        # Drop the 'date' column
+        df.index = pd.to_datetime(df['date'])
+        df = df.drop(['date'], axis=1)
+
+        # Convert categorical columns to one-hot encoding
+        bool_cols = df.select_dtypes(include=['bool']).columns
+        df[bool_cols] = df[bool_cols].astype(int)
+        
+        df_for_pca = df.copy()
+        
+        # Perform a PCA on the features
+        df_for_pca = self.perform_pca(df_for_pca, target=feature, n_components=14)
+        print(f"After PCA: {len(df)}")
+        df_for_pca.index = df.index
+        
+        
+        
+        return df
+    
