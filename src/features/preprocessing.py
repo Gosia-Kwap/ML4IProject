@@ -224,11 +224,11 @@ class Preprocessing():
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()
         
-        df = df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH'], axis=1)
+        df = df.drop(['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH', 'EV24', 'Q'], axis=1)
         if feature == 'NO2':
-            df = df.drop(['TX', 'EV24',  'PG'], axis=1)
+            df = df.drop(['TX', 'SP'], axis=1)
         elif feature == 'O3':
-            df = df.drop([ 'TN'], axis=1)
+            df = df.drop([ 'TN', 'RH', 'PG'], axis=1)
         
         
         # add rolling averages
