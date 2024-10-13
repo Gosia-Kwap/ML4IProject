@@ -7,7 +7,16 @@ from preprocessing import Preprocessing
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from data.load_pollution import LoadPollution
 
-def preprocessing_pipeline():
+def preprocessing_pipeline() -> None:
+    """
+    This function preprocesses the data and saves it in .csv files.
+    
+    It first reads the merged data from the raw data folder.
+    Then it splits the data into train, eval and test sets.
+    It preprocesses the train, eval and test sets by adding lagging features, 
+    removing outliers, and performing PCA on the data.
+    It then saves the preprocessed data in .csv files in the processed data folder.
+    """
     print('Preprocessing Data')
     preprocess = Preprocessing()
     load = LoadPollution()
