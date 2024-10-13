@@ -79,11 +79,11 @@ if __name__ == "__main__":
     testO3 = preprocess.feature_engineering_pipeline(testO3, feature='O3')
     testO3 = testO3.loc[testO3.index.month.isin(testing_months)]    
 
-    # Save in .csv file
-    trainNO2.to_csv(root + os.path.join('\data', 'processed', 'trainNO2.csv'), index=True)
-    evalNO2.to_csv(root + os.path.join('\data', 'processed', 'evalNO2.csv'), index=True)
-    testNO2.to_csv(root + os.path.join('\data', 'processed', 'testNO2.csv'), index=True)
-    trainO3.to_csv(root + os.path.join('\data', 'processed', 'trainO3.csv'), index=True)
-    evalO3.to_csv(root + os.path.join('\data', 'processed', 'evalO3.csv'), index=True)
-    testO3.to_csv(root + os.path.join('\data', 'processed', 'testO3.csv'), index=True)
+    # # Save in .csv file
+    # trainNO2.to_csv(root + os.path.join('\data', 'processed', 'trainNO2.csv'), index=True)
+    # evalNO2.to_csv(root + os.path.join('\data', 'processed', 'evalNO2.csv'), index=True)
+    # testNO2.to_csv(root + os.path.join('\data', 'processed', 'testNO2.csv'), index=True)
+    # trainO3.to_csv(root + os.path.join('\data', 'processed', 'trainO3.csv'), index=True)
+    # evalO3.to_csv(root + os.path.join('\data', 'processed', 'evalO3.csv'), index=True)
+    # testO3.to_csv(root + os.path.join('\data', 'processed', 'testO3.csv'), index=True)
     print('Data Preprocessed and Saved')
