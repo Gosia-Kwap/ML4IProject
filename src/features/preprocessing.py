@@ -4,11 +4,19 @@ import numpy as np
 from scipy import stats
 from sktime.transformations.series.lag import Lag
 from sklearn.decomposition import PCA
+from sklearn.preprocessing import MinMaxScaler as MinM
 import os
+import pickle
+
+def ensure_dir_exists(file_path):
+    """Ensures the directory exists for the given file path."""
+    dir_name = os.path.dirname(file_path)
+    if not os.path.exists(dir_name):
+        os.makedirs(dir_name)
 
 
 class Preprocessing():
-    def __init__(self):
+    def __init__(self, feature_name:str, pca_model_file: str = 'models/pca_model', scaler_file: str = 'models/scaler'):
         """
         Constructor for Preprocessing class.
         
@@ -21,6 +29,9 @@ class Preprocessing():
         raw_data = os.path.join(root, 'data', 'raw', 'merged.csv')
         self._raw = pd.read_csv(raw_data)
         self._raw.columns = self._raw.columns.str.strip()
+        self.pca_model_file = f'{pca_model_file}_{feature_name}.pkl'
+        self.scaler_file = f'{scaler_file}_{feature_name}.pkl'
+        self.feature = feature_name
 
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10)-> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """
@@ -67,7 +78,7 @@ class Preprocessing():
 
         return train_df, eval_df, test_df
 
-    def normalise(self, df: pd.DataFrame) -> pd.DataFrame:
+    def normalise(self, df: pd.DataFrame, train: bool = False) -> pd.DataFrame:
         """
         Normalizes all numeric columns of a given DataFrame to values between 0 and 1.
         
@@ -75,6 +86,8 @@ class Preprocessing():
         ----------
         df : pd.DataFrame
             The DataFrame to normalize.
+        train : bool
+            Whether to train the scaler and save it, or load and apply the existing scaler.
         
         Returns
         -------
@@ -82,13 +95,29 @@ class Preprocessing():
             The normalized DataFrame.
         """
         
+        # Select numeric columns and convert to float
         numeric_cols = df.select_dtypes(include=[np.number]).columns
         df[numeric_cols] = df[numeric_cols].astype(float)
-        
         numeric_df = df.loc[:, numeric_cols]
-        normalized_df = (numeric_df - numeric_df.min()) / (numeric_df.max() - numeric_df.min())
-
-        df.loc[:, numeric_cols] = normalized_df
+        
+        if train:
+            ensure_dir_exists(self.scaler_file)
+            
+            # Fit and save the scaler
+            scaler = MinM()
+            normalized_array = scaler.fit_transform(numeric_df)
+            pickle.dump(scaler, open(self.scaler_file, 'wb'))
+        else:
+            # Load the scaler and transform the data
+            if os.path.exists(self.scaler_file):
+                scaler = pickle.load(open(self.scaler_file, 'rb'))
+                normalized_array = scaler.transform(numeric_df)
+            else:
+                raise FileNotFoundError(f"Scaler model file '{self.scaler_file}' not found. Please train the model first.")
+        
+        normalized_df = pd.DataFrame(normalized_array, columns=numeric_cols, index=df.index)
+        
+        df.update(normalized_df)
         return df
     
     def _get_season(self,month: int) -> str:
@@ -149,7 +178,7 @@ class Preprocessing():
 
         return df
     
-    def add_lagging_features(self, df: pd.DataFrame, feature_columns: list, lags: list=None) -> pd.DataFrame:
+    def add_lagging_features(self, df: pd.DataFrame, lags: list=None) -> pd.DataFrame:
        
         """
         Adds lagging features to the given DataFrame.
@@ -158,8 +187,6 @@ class Preprocessing():
         ----------
         df : pd.DataFrame
             The DataFrame to add the lagging features to.
-        feature_columns : list
-            The columns to add lagging features for.
         lags : list, default = [1, 2, 3]
             The lags to use for the lagging features.
 
@@ -176,15 +203,14 @@ class Preprocessing():
         if lags == None:
             lags = [1, 2, 3]
         lagger = Lag(lags, index_out='original')
-        for feature in feature_columns:
-            lagged_feature = lagger.fit_transform(df[feature])
-            for i in range(len(lags)):
-                df_with_lags[f'{feature}_lag_{lags[i]}days'] = lagged_feature.iloc[:,i]
-                df_with_lags[f'{feature}_lag_{lags[i]}days'].fillna(df[feature], inplace=True)
+        lagged_feature = lagger.fit_transform(df[self.feature])
+        for i in range(len(lags)):
+            df_with_lags[f'{self.feature}_lag_{lags[i]}days'] = lagged_feature.iloc[:,i]
+            df_with_lags[f'{self.feature}_lag_{lags[i]}days'].fillna(df[self.feature], inplace=True)
         
         return df_with_lags
     
-    def add_lagged_average(self, df: pd.DataFrame, feature_columns: list, lags=None) -> pd.DataFrame:
+    def add_lagged_average(self, df: pd.DataFrame, lags=None) -> pd.DataFrame:
         """
         Adds a column with the weighted average of the specified feature over the given lags.
 
@@ -192,8 +218,6 @@ class Preprocessing():
         ----------
         df : pd.DataFrame
             The DataFrame to add the column to.
-        feature_columns : list
-            The columns to add the weighted average for.
         lags : list, default = None
             The lags to use for the weighted average.
 
@@ -207,21 +231,20 @@ class Preprocessing():
         lag_transformer = Lag(lags=lags, index_out='original')
         df_copy = df.copy()
 
-        for feature in feature_columns:
-            df_lagged = lag_transformer.fit_transform(df_copy[feature])
+        df_lagged = lag_transformer.fit_transform(df_copy[self.feature])
 
-            
-            # When the lag is NaN, fill it with the original value
-            for i in range(len(lags)):
-                df_lagged.iloc[:, i].fillna(df_copy[feature], inplace=True)
+        
+        # When the lag is NaN, fill it with the original value
+        for i in range(len(lags)):
+            df_lagged.iloc[:, i].fillna(df_copy[self.feature], inplace=True)
 
-            df_lagged.columns = [f'lag_1_year_{feature}', f'lag_2_years_{feature}', f'lag_3_years_{feature}']
-            weights = [0.5, 0.3, 0.2]
+        df_lagged.columns = [f'lag_1_year_{self.feature}', f'lag_2_years_{self.feature}', f'lag_3_years_{self.feature}']
+        weights = [0.5, 0.3, 0.2]
 
-            df_lagged[f'weighted_average_{feature}'] = (df_lagged[f'lag_1_year_{feature}'] * weights[0] +
-                                    df_lagged[f'lag_2_years_{feature}'] * weights[1] +
-                                    df_lagged[f'lag_3_years_{feature}'] * weights[2])
-            df = pd.concat([df, df_lagged[f'weighted_average_{feature}']], axis=1) 
+        df_lagged[f'weighted_average_{self.feature}'] = (df_lagged[f'lag_1_year_{self.feature}'] * weights[0] +
+                                df_lagged[f'lag_2_years_{self.feature}'] * weights[1] +
+                                df_lagged[f'lag_3_years_{self.feature}'] * weights[2])
+        df = pd.concat([df, df_lagged[f'weighted_average_{self.feature}']], axis=1) 
         return df
 
     def remove_outliers_with_extreme_event_detection(self, data: pd.DataFrame, threshold: int = 3, window_size: int = 3) -> pd.DataFrame:
@@ -326,8 +349,10 @@ class Preprocessing():
         pd.DataFrame
             The DataFrame with the rolling average column added.
         """
-
-        columns_to_include = [col for col in df.columns if col not in exclude_columns]
+        if exclude_columns is None:
+            columns_to_include = df.columns
+        else:
+            columns_to_include = [col for col in df.columns if col not in exclude_columns]
         
         rolling_df = df[columns_to_include].rolling(window=window, min_periods=1).mean(numeric_only=True)
         rolling_df = rolling_df.add_suffix(f'_rolling_avg_{window}d')
@@ -376,7 +401,7 @@ class Preprocessing():
 
         return df
     
-    def perform_pca(self, df: pd.DataFrame, target: str, n_components: int = 14) -> pd.DataFrame:
+    def perform_pca(self, df: pd.DataFrame, n_components: int = 14, train: bool = True) -> pd.DataFrame:
         """
         Applies Principal Component Analysis to the given DataFrame, separating features from the target variable.
 
@@ -388,19 +413,34 @@ class Preprocessing():
             The target variable to separate from the features.
         n_components : int, default = 14
             The number of components to retain from the PCA transformation.
+        train : bool, default = True
+            Indicates whether the data is for training or not.
 
         Returns
         -------
         pd.DataFrame
             A DataFrame with the PCA results, including the target variable.
         """
-        # Separate features and target variable
+        target = self.feature
         X = df.drop(columns=[target])
         y = df[target]
         
-        # Apply PCA
-        pca = PCA(n_components=n_components)
-        X_pca = pca.fit_transform(X)
+        if train:
+            ensure_dir_exists(self.pca_model_file)
+            
+            # Apply PCA and save the model
+            pca = PCA(n_components=n_components)
+            X_pca = pca.fit_transform(X)
+            with open(self.pca_model_file, 'wb') as f:
+                pickle.dump(pca, f)
+        else:
+            # Load the PCA model and apply the transformation
+            if os.path.exists(self.pca_model_file):
+                with open(self.pca_model_file, 'rb') as f:
+                    pca = pickle.load(f)
+                X_pca = pca.transform(X)
+            else:
+                raise FileNotFoundError(f"PCA model file '{self.pca_model_file}' not found. Please train the model first.")
 
         # Create a DataFrame with PCA results
         df_pca = pd.DataFrame(X_pca, columns=[f'PC{i+1}' for i in range(n_components)])
@@ -465,7 +505,7 @@ class Preprocessing():
         else:
             return truncated_df, labels   
     
-    def feature_engineering_pipeline(self, df: pd.DataFrame, feature:str, train:bool=False) -> pd.DataFrame:
+    def feature_engineering_pipeline(self, df: pd.DataFrame, train:bool=False) -> pd.DataFrame:
         """
         A pipeline for feature engineering for the given DataFrame and feature.
 
@@ -512,9 +552,9 @@ class Preprocessing():
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()
         df = df.drop( ['PM25','FHVEC', 'FG', 'DR', 'NG', 'FHX', 'FHXH', 'FHN', 'FHNH', 'FXX', 'FXXH', 'TG', 'TNH', 'TXH', 'T10N', 'SQ', 'RHX', 'RHXH', 'PX', 'PXH', 'PN', 'PNH', 'VVNH', 'VVXH', 'UX', 'UXH', 'UN', 'UNH', 'DDVEC', 'TXH', 'T10NH', 'EV24', 'Q'], axis=1)
-        if feature == 'NO2':
+        if self.feature == 'NO2':
             df = df.drop(['TX', 'SP'], axis=1)
-        elif feature == 'O3':
+        elif self.feature == 'O3':
             df = df.drop([ 'TN', 'RH', 'PG'], axis=1)
             
         # Handling missing values
@@ -526,12 +566,12 @@ class Preprocessing():
         print(f"After rolling_average: {len(df)}")
         
         # Add lagging features
-        df = self.add_lagging_features(df, feature_columns=[feature], lags=[1, 2, 3])
+        df = self.add_lagging_features(df, lags=[1, 2, 3])
         
         # Add lagged average
-        df = self.add_lagged_average(df, feature_columns=[feature], lags=[365, 730, 1095]) 
+        df = self.add_lagged_average(df, lags=[365, 730, 1095]) 
         
-        df = self.normalise(df)
+        df = self.normalise(df, train)
         print(f"After standardize: {len(df)}")
 
         #getting the season
@@ -552,7 +592,7 @@ class Preprocessing():
         df_for_pca = df.copy()
         
         # Perform a PCA on the features
-        df_for_pca = self.perform_pca(df_for_pca, target=feature, n_components=14)
+        df_for_pca = self.perform_pca(df_for_pca, n_components=14, train=train)
         print(f"After PCA: {len(df)}")
         df_for_pca.index = df.index
         
