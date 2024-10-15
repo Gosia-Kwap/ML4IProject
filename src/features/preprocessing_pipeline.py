@@ -7,10 +7,19 @@ from preprocessing import Preprocessing
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from data.load_pollution import LoadPollution
 
-
-if __name__ == "__main__":
+def preprocessing_pipeline() -> None:
+    """
+    This function preprocesses the data and saves it in .csv files.
+    
+    It first reads the merged data from the raw data folder.
+    Then it splits the data into train, eval and test sets.
+    It preprocesses the train, eval and test sets by adding lagging features, 
+    removing outliers, and performing PCA on the data.
+    It then saves the preprocessed data in .csv files in the processed data folder.
+    """
     print('Preprocessing Data')
-    preprocess = Preprocessing()
+    preprocess_NO2 = Preprocessing(feature_name='NO2')
+    preprocess_O3 = Preprocessing(feature_name='O3')
     load = LoadPollution()
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     file_path = os.path.join(root, 'data', 'raw', 'merged.csv')
@@ -22,21 +31,21 @@ if __name__ == "__main__":
     testing_months = [4, 7, 10, 12]
     dataNO2 = data.copy()
     dataO3 = data.copy()
-    trainNO2, evalNO2, testNO2 = preprocess.split(dataNO2)
-    trainO3, evalO3, testO3 = preprocess.split(dataO3)
+    trainNO2, evalNO2, testNO2 = preprocess_NO2.split(dataNO2)
+    trainO3, evalO3, testO3 = preprocess_O3.split(dataO3)
     
     print(len(trainNO2), len(evalNO2), len(testNO2))
     print(len(trainO3), len(evalO3), len(testO3))
     # Preprocess
-    trainNO2 = preprocess.feature_engineering_pipeline(trainNO2, feature='NO2')
-    evalNO2 = preprocess.feature_engineering_pipeline(evalNO2, feature='NO2')
-    testNO2 = preprocess.feature_engineering_pipeline(testNO2, feature='NO2')
+    trainNO2 = preprocess_NO2.feature_engineering_pipeline(trainNO2, train=True)
+    evalNO2 = preprocess_NO2.feature_engineering_pipeline(evalNO2)
+    testNO2 = preprocess_NO2.feature_engineering_pipeline(testNO2)
     # Only the months in 'testing_months'
     testNO2 = testNO2.loc[testNO2.index.month.isin(testing_months)]
     
-    trainO3 = preprocess.feature_engineering_pipeline(trainO3, feature='O3')
-    evalO3 = preprocess.feature_engineering_pipeline(evalO3, feature='O3')
-    testO3 = preprocess.feature_engineering_pipeline(testO3, feature='O3')
+    trainO3 = preprocess_O3.feature_engineering_pipeline(trainO3, train=True)
+    evalO3 = preprocess_O3.feature_engineering_pipeline(evalO3)
+    testO3 = preprocess_O3.feature_engineering_pipeline(testO3)
     testO3 = testO3.loc[testO3.index.month.isin(testing_months)]    
 
     # Save in .csv file
@@ -47,3 +56,7 @@ if __name__ == "__main__":
     evalO3.to_csv(root + os.path.join('\data', 'processed', 'evalO3.csv'), index=True)
     testO3.to_csv(root + os.path.join('\data', 'processed', 'testO3.csv'), index=True)
     print('Data Preprocessed and Saved')
+
+
+if __name__ == "__main__":
+    preprocessing_pipeline()
