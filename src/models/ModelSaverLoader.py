@@ -5,10 +5,9 @@ from sklearn.base import BaseEstimator
 
 
 class ModelSaverLoader:
-    def __init__(self, model_name: str, pollutant:str, model: BaseEstimator=None):
+    def __init__(self, model_name: str, model: BaseEstimator=None):
         self.model = model
         self.model_name = model_name
-        self.pollutant = pollutant
         self.file_path = None
 
     @staticmethod
