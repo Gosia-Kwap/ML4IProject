@@ -12,7 +12,7 @@ sys.path.append(os.path.abspath(os.path.join(root, 'src' )))
 from features.data_visualisation import Plotter
 
 
-class Evalutor:
+class Evaluator:
     def __init__(self):
         pass
     def _print_mse(self, trainY, testY, train_predict, test_predict):
