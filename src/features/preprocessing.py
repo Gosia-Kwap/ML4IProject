@@ -598,3 +598,47 @@ class Preprocessing():
         
         return df_for_pca
     
+    def reverse_pca(self, data) -> pd.DataFrame:
+        """
+        Reverse the PCA transformation on the given data.
+
+        Parameters:
+        data : pd.DataFrame
+            The data to reverse the PCA transformation on.
+        
+        Returns:
+        pd.DataFrame
+            The data after reversing the PCA transformation.
+        """
+        
+        if os.path.exists(self.pca_model_file):
+            with open(self.pca_model_file, 'rb') as f:
+                pca = pickle.load(f)
+            data = pca.inverse_transform(data)
+        else:
+            raise FileNotFoundError(f"PCA model file '{self.pca_model_file}' not found. Please train the model first.")
+        
+        return data
+    
+    def reverse_normalise(self, data) -> pd.DataFrame:
+        """
+        Reverse the MinMaxScaler transformation on the given data.
+
+        Parameters:
+        data : pd.DataFrame
+            The data to reverse the MinMaxScaler transformation on.
+        
+        Returns:
+        pd.DataFrame
+            The data after reversing the MinMaxScaler transformation.
+        """
+        
+        if os.path.exists(self.scaler_file):
+            with open(self.scaler_file, 'rb') as f:
+                scaler = pickle.load(f)
+            data = scaler.inverse_transform(data)
+        else:
+            raise FileNotFoundError(f"Scaler model file '{self.scaler_file}' not found. Please train the model first.")
+        
+        return data
+    
