@@ -47,8 +47,8 @@ def preprocess_data(data, pollutant):
     scaler_path=os.path.join(os.getcwd(), 'models', 'scaler')
     processing  = ProcessingDeployment(pollutant,pca_model_file=pca_path, scaler_file=scaler_path)
     processed = processing.feature_engineering_pipeline(data.iloc[-7:], train = False)
-    n_outliers = processing.outliers_with_extreme_event_detection(data)
-    return processed.iloc[[-1]], n_outliers
+    is_outlier = processing.outliers_with_extreme_event_detection(data)
+    return processed.iloc[[-1]], is_outlier
 
 def load_model(pollutant):
     model_path = os.path.join(os.getcwd(), 'models', f'random_forest_{pollutant}.pkl')
@@ -83,6 +83,17 @@ def generate_predictions(yesterday, pollutant):
     predicted_df.to_csv(path, mode='a', index=False, header=False)
     return pd.read_csv(path)
 
+def outlier_file(is_outlier, pollutant):
+    today = dt.datetime.today().date()
+    new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier]})
+    path = os.path.join(os.getcwd(), 'deployment',f'outliers_{pollutant}.csv')
+    file = pd.read_csv(path)
+    file['date']=pd.to_datetime(file['date'])
+    if not(file['date'].iloc[-1].date() == today):
+        print('different days')
+        new_row.to_csv(path, mode='a', index=False, header=False)
+
+
 def updating_files(pollutant):
 
     prediction_path = os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') 
@@ -93,8 +104,8 @@ def updating_files(pollutant):
     # if prediction is not up to date
     if not (predictions['date'].dt.date.iloc[-3]==tomorrow):
         all_data = fetch_data()
-        print(all_data)
-        yesterday, N_OUTLIERS = preprocess_data(all_data, pollutant)
+        yesterday, is_outlier = preprocess_data(all_data, pollutant)
+        outlier_file(is_outlier, pollutant)
         predictions = generate_predictions(yesterday, pollutant)
         
 def generate_metric(pollutant):
