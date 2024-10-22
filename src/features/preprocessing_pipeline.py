@@ -3,7 +3,6 @@ import os
 import sys
 from preprocessing import Preprocessing
 
-# probably not working
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from data.load_pollution import LoadPollution
 
