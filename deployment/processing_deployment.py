@@ -268,7 +268,7 @@ class ProcessingDeployment():
         outlier_mask = z_scores > threshold
         outlier_mask = pd.DataFrame(outlier_mask, columns=numerical_columns)
         outlier_mask.reset_index()
-        return sum(outlier_mask.iloc[-1])
+        return any(outlier_mask.iloc[-1])
 
     def uncorrelated_features(self, df: pd.DataFrame, target_columns: list) -> pd.DataFrame:
         """
