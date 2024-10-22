@@ -8,10 +8,11 @@ class Logs:
         # weather -> only once
         # pollution every station iterates
         cwd = os.getcwd()
-        root = os.path.dirname(os.path.dirname(cwd))
-        log_dir = os.path.join(root, "logs/")
+        #root = os.path.dirname(os.path.dirname(cwd))
+        #root = (os.path.dirname(cwd)) # when running it from deployment
         
-        log_file = os.path.join(log_dir, "loading_data.log")
+        log_file = os.path.join(cwd, "logs", "loading_data.log")
+
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(message)s",
