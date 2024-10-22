@@ -55,7 +55,7 @@ def merge_data(pollution_daily_mean: pd.DataFrame, weather_data: pd. DataFrame) 
         merged_df = pd.merge(pollution_daily_mean, weather_data, on='date', how='inner')
         return merged_df   
 
-def loading_pipeline(weth_station_id, station_ids, start_time, end_time, save:bool = True) -> pd.DataFrame:
+def loading_pipeline(weth_station_id, station_ids, start_time, end_time, save:bool = True, returnining:bool = False) -> pd.DataFrame:
         """
         This function takes a weather station id and a list of pollution station ids, and loads the corresponding data from the respective APIs.
         It then cleans the data, compresses the pollution data into a DataFrame of daily means, and merges the two DataFrames on the date.
@@ -90,6 +90,8 @@ def loading_pipeline(weth_station_id, station_ids, start_time, end_time, save:bo
                 load_weather.data_to_csv(weather_data, "raw", "weather")
                 load_pollution.data_to_csv(pollution_data, "raw", "pollution_total")
                 load_pollution.data_to_csv(merged, "raw", "merge")
+        if returnining:
+               return merged
 
 
 if __name__ == "__main__":
