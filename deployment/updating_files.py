@@ -185,7 +185,7 @@ def generate_metric(pollutant):
     if not os.path.exists(path):
         metrics_df.to_csv(path, index=False)
     else:
-        metrics_df.to_csv(f'metrics_results_{pollutant}.csv', mode='a', header=not bool(existing_dates), index=False)
+        metrics_df.to_csv(f'metrics_results_{pollutant}.csv', mode='a', header=False, index=False)
 
     return metrics_df
 
