@@ -114,7 +114,7 @@ def outlier_file(is_outlier, pollutant):
             
 def generate_metric(pollutant):
     
-    path = os.path.join(os.getcwd(), 'deployment', f'metrics_result_{pollutant}.csv')
+    path = os.path.join(os.getcwd(), 'deployment', f'metrics_results_{pollutant}.csv')
     
     # Load predictions and actual values
     df = pd.read_csv(f'predictions_{pollutant}.csv')
