@@ -118,7 +118,7 @@ def generate_metric(pollutant):
     actual_values = pd.read_csv(os.path.join(os.getcwd(), 'deployment','merged.csv') )
     
     # Take the last 100 days of data
-    actual_values = actual_value.tail(100)
+    actual_values = actual_values.tail(100)
     df = df.tail(100)
     
     
