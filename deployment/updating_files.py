@@ -3,9 +3,6 @@ import datetime as dt
 import pickle
 import numpy as np
 import os
-import panel as pn
-from sklearn import metrics
-import plotly.graph_objs as go
 import sys
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from processing_deployment import ProcessingDeployment
@@ -117,11 +114,11 @@ def generate_metric(pollutant):
     path = os.path.join(os.getcwd(), 'deployment', f'metrics_results_{pollutant}.csv')
     
     # Load predictions and actual values
-    df = pd.read_csv(f'predictions_{pollutant}.csv')
-    actual_values = pd.read_csv('merged.csv')
+    df = pd.read_csv(os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') )
+    actual_values = pd.read_csv(os.path.join(os.getcwd(), 'deployment','merged.csv') )
     
     # Take the last 100 days of data
-    actual_values = actual_value.tail(100)
+    actual_values = actual_values.tail(100)
     df = df.tail(100)
     
     
