@@ -37,7 +37,6 @@ def fetch_data():
         # append to raw csv
         benz_idx = df.columns.get_loc('benzeen')
         data.insert(benz_idx, 'benzeen', np.nan)
-        print(f'data after fetch:{data}')
         data.to_csv(path, mode='a', index= False, header=False)
         
     return pd.read_csv(path)
