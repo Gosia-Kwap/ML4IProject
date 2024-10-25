@@ -69,7 +69,7 @@ def revert_normalisation(data, pollutant):
     scaler_path = os.path.join(os.getcwd(), 'models', f'scaler_{pollutant}.pkl') ## to change in normal file
     if pollutant == 'NO2':
         scaler = pickle.load(open(scaler_path, 'rb'))
-        idx = 0
+        idx = 1
     elif pollutant == 'O3':
         scaler = pickle.load(open(scaler_path, 'rb'))
         idx = 2
