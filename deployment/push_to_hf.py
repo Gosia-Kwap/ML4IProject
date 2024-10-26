@@ -2,7 +2,7 @@ from huggingface_hub import HfApi
 import os
 
 hf_api = HfApi()
-hf_token = os.getenv("HF_API_TOKEN")  # Load the token from the environment variable
+hf_token = os.getenv("HF_TOKEN")  # Load the token from the environment variable
 
 # generate local path root
 path = os.path.join(os.getcwd(), 'deployment')
