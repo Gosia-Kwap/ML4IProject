@@ -1,4 +1,4 @@
-date,is_outlier_O3
+date,is_outlier_NO2
 2024-09-17,False
 2024-09-18,False
 2024-09-19,False
@@ -39,3 +39,4 @@ date,is_outlier_O3
 2024-10-24,False
 2024-10-25,False
 2024-10-26,False
+
