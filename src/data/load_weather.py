@@ -19,7 +19,18 @@ class LoadWeather(LoadABC):
             bool: True if the line is numeric, False otherwise.
         """
         parts = line.split(',')
-        return all(part.strip().replace('.', '', 1).isdigit() for part in parts if part.strip())
+        for part in parts:
+            stripped_part = part.strip()
+            if stripped_part.startswith('-'): 
+                part_is_digit=stripped_part[1:].replace('.', '', 1).isdigit()
+            else:
+                part_is_digit = part.strip().replace('.', '', 1).isdigit()
+            
+            if not part_is_digit:
+                continue
+            return True
+            
+
 
     def _txt_to_df(self,txt_file: str) -> pd.DataFrame:
         """
@@ -33,7 +44,8 @@ class LoadWeather(LoadABC):
         """
         start_idx = None
         lines = txt_file.splitlines()
-
+        print(self._is_numeric_line(lines[-1]))
+        print("isfbisfhis")
         for i, line in enumerate(lines):
             if self._is_numeric_line(line):
                 start_idx = i - 1

@@ -28,6 +28,8 @@ def fetch_data():
         end_time = yesterday.isoformat(timespec='seconds')
         start_time = df['date'].iloc[-1] + dt.timedelta(days=1)
         start_time = start_time.isoformat(timespec='seconds')
+        print(df['date'].dt.date.iloc[-1], yesterday.date())
+        print(start_time, end_time)
 
         data = loading_pipeline(weth_station_id, station_ids, start_time, end_time, save = False, returnining=True)
         
