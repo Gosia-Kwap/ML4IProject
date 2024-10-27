@@ -41,9 +41,15 @@ files_to_upload = [
 
 # Specify repo_id
 repo_id = "Juliabelloni/weather-forecasting"
+if hf_token == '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':
+    print('Token works')
+else:
+    print('Token does not work')
 
 # Upload each file
 for file in files_to_upload:
+    print(f"Uploading to space with token {hf_token}...")
+
     hf_api.upload_file(
         path_or_fileobj=file["local_path"],  # Local file path
         path_in_repo=file["repo_path"],  # Destination path in the HF repo
