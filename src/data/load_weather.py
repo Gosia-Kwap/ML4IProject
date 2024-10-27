@@ -44,8 +44,6 @@ class LoadWeather(LoadABC):
         """
         start_idx = None
         lines = txt_file.splitlines()
-        print(self._is_numeric_line(lines[-1]))
-        print("isfbisfhis")
         for i, line in enumerate(lines):
             if self._is_numeric_line(line):
                 start_idx = i - 1
