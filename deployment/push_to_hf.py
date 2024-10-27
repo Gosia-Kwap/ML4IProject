@@ -43,6 +43,8 @@ files_to_upload = [
 repo_id = "Juliabelloni/weather-forecasting"
 if hf_token == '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':
     print('Token works')
+else:
+    print('Token does not work')
 
 # Upload each file
 for file in files_to_upload:
