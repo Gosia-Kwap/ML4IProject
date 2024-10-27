@@ -19,6 +19,8 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
+          git config --local user.name "GitHub Action"
+          git config --local user.email "action@github.com"
           cd deployment
           git remote add hf https://Juliabelloni:$HF_TOKEN@huggingface.co/spaces/Juliabelloni/weather-forecasting
           git add .
