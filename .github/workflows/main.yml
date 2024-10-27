@@ -22,4 +22,4 @@ jobs:
           git config --local user.name "GitHub Action"
           git config --local user.email "action@github.com"
           cd deployment
-          git push https://Juliabelloni:${{ secrets.HF_TOKEN }}@huggingface.co/spaces/Juliabelloni/weather-forecasting.git refs/heads/main:data/  
+          git push https://Juliabelloni:${{ secrets.HF_TOKEN }}@huggingface.co/spaces/Juliabelloni/weather-forecasting.git HEAD:main:data/  
