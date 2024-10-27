@@ -9,7 +9,8 @@ from processing_deployment import ProcessingDeployment
 sys.path.append(os.getcwd())
 from src.data.loading_pipeline import loading_pipeline
 
-df = pd.read_csv(os.path.join(os.getcwd(),'deployment','merged.csv'))
+path_merge = os.path.join(os.getcwd(),'app','data','merged.csv')
+df = pd.read_csv(path_merge)
 df['date'] = pd.to_datetime(df['date'])
 
 pollutants = ['NO2', 'O3']
@@ -21,8 +22,7 @@ def fetch_data():
     yesterday = dt.datetime.today() - dt.timedelta(days=2)
     yesterday = yesterday.replace(hour=23, minute=0, second=0)
 
-    path=os.path.join(os.getcwd(),'deployment','merged.csv')
-    df = pd.read_csv(path)
+    df = pd.read_csv(path_merge)
     df['date'] = pd.to_datetime(df['date'])
 
     
@@ -37,9 +37,9 @@ def fetch_data():
         # append to raw csv
         benz_idx = df.columns.get_loc('benzeen')
         data.insert(benz_idx, 'benzeen', np.nan)
-        data.to_csv(path, mode='a', index= False, header=False)
+        data.to_csv(path_merge, mode='a', index= False, header=False)
         
-    return pd.read_csv(path)
+    return pd.read_csv(path_merge)
 
 
 def preprocess_data(data, pollutant):
@@ -82,7 +82,7 @@ def revert_normalisation(data, pollutant):
 
 def generate_predictions(yesterday, pollutant):
     
-    path = os.path.join(os.getcwd(),'deployment', f'predictions_{pollutant}.csv')
+    path = os.path.join(os.getcwd(),'app','data', f'predictions_{pollutant}.csv')
     dates = pd.date_range(start=dt.date.today(), periods=3, freq='D')
     rf_model = load_model(pollutant)
     new_predictions = rf_model.predict(yesterday)
@@ -98,7 +98,7 @@ def outlier_file(is_outlier, pollutant):
     
     today = dt.datetime.today().date()
     new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier]})
-    path = os.path.join(os.getcwd(), 'deployment',f'outliers_{pollutant}.csv')
+    path = os.path.join(os.getcwd(), 'app','data',f'outliers_{pollutant}.csv')
     file = pd.read_csv(path)
     file['date']=pd.to_datetime(file['date'])
     if not(file['date'].iloc[-1].date() == today):
@@ -110,11 +110,11 @@ def outlier_file(is_outlier, pollutant):
             
 def generate_metric(pollutant):
     
-    path = os.path.join(os.getcwd(), 'deployment', f'metrics_results_{pollutant}.csv')
+    path = os.path.join(os.getcwd(), 'app','data', f'metrics_results_{pollutant}.csv')
     
     # Load predictions and actual values
-    df = pd.read_csv(os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') )
-    actual_values = pd.read_csv(os.path.join(os.getcwd(), 'deployment','merged.csv') )
+    df = pd.read_csv(os.path.join(os.getcwd(), 'app','data',f'predictions_{pollutant}.csv') )
+    actual_values = pd.read_csv(os.path.join(os.getcwd(), 'app','data','merged.csv') )
     
     # Take the last 100 days of data
     actual_values = actual_values.tail(100)
@@ -181,14 +181,14 @@ def generate_metric(pollutant):
     if not os.path.exists(path):
         metrics_df.to_csv(path, index=False)
     else:
-        metrics_df.to_csv(f'metrics_results_{pollutant}.csv', mode='a', header=False, index=False)
+        metrics_df.to_csv(path, mode='a', header=False, index=False)
 
     return metrics_df
 
 
 def updating_files(pollutant):
 
-    prediction_path = os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') 
+    prediction_path = os.path.join(os.getcwd(), 'app','data',f'predictions_{pollutant}.csv') 
     predictions = pd.read_csv(prediction_path)
     predictions['date'] = pd.to_datetime(predictions['date'])
     tomorrow = dt.datetime.today().date()
