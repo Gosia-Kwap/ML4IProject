@@ -158,6 +158,26 @@ def outlier_alert(pollutant):
     outliers = pd.read_csv(path)
     if outliers[f'is_outlier_{pollutant}'].iloc[-1]:
         return pn.pane.Alert(f"The levels of {pollutant} are outliers, the predictions might not be accurate!", alert_type="danger")
+@pn.depends(pollutant_selector.param.value)
+def counter(pollutant):
+    path = os.path.join(os.getcwd(), 'data', f'outliers_{pollutant}.csv')
+    counter = pd.read_csv(path)
+    counter = counter.tail(30)
+    out_of_minmax = sum(counter[f' is_out_minmax_{pollutant}'])
+    outlier_count = sum(counter[f'is_outlier_{pollutant}'])
+    minmax = pn.Card(
+        pn.indicators.Number(value=out_of_minmax, default_color='black', name='N° of out of minmax datapoints', format='{value}%'),
+        styles={'background': 'lightred'},
+        hide_header=True,
+        width=160
+    )
+    outlier = pn.Card(
+        pn.indicators.Number(value=outlier_count, default_color='black', name='N° of outlier datapoints', format='{value}%'),
+        styles={'background': 'lightred'},
+        hide_header=True,
+        width=160
+    )
+    return pn.Row(minmax, outlier)
 
 def create_model_metric_plot(metric_name, pollutant):
     df = pd.read_csv(os.path.join(os.getcwd(),'data',f'metrics_results_{pollutant}.csv'))

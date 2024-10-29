@@ -48,10 +48,10 @@ def preprocess_data(data, pollutant):
     pca_path=os.path.join(os.getcwd(), 'models', 'pca_model')
     scaler_path=os.path.join(os.getcwd(), 'models', 'scaler')
     processing  = ProcessingDeployment(pollutant,pca_model_file=pca_path, scaler_file=scaler_path)
-    processed = processing.feature_engineering_pipeline(data.iloc[-7:], train = False)
+    processed, is_out_minmax = processing.feature_engineering_pipeline(data.iloc[-7:], train = False)
     is_outlier = processing.outliers_with_extreme_event_detection(data)
     
-    return processed.iloc[[-1]], is_outlier
+    return processed.iloc[[-1]], is_outlier, is_out_minmax>0
 
 
 def load_model(pollutant):
@@ -95,10 +95,10 @@ def generate_predictions(yesterday, pollutant):
     return pd.read_csv(path)
 
 
-def outlier_file(is_outlier, pollutant):
+def outlier_file(is_outlier, pollutant, is_out_minmax):
     
     today = dt.datetime.today().date()
-    new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier]})
+    new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier], f'is_out_minmax_{pollutant}':is_out_minmax })
     path = os.path.join(os.getcwd(), 'app','data',f'outliers_{pollutant}.csv')
     file = pd.read_csv(path)
     file['date']=pd.to_datetime(file['date'])
@@ -112,7 +112,7 @@ def outlier_file(is_outlier, pollutant):
 def load_metric(pollutant):
     root = os.getcwd()
     scaler_path=os.path.join(root, 'models', 'scaler')
-    metric = GenerateMetrics(scaler_path, root, 'NO2')
+    metric = GenerateMetrics(scaler_path, root, pollutant)
     metric.generate_metric('NO2')
 
 def updating_files(pollutant):
@@ -125,11 +125,10 @@ def updating_files(pollutant):
     # if prediction is not up to date
     if not (predictions['date'].dt.date.iloc[-3]==tomorrow):
         all_data = fetch_data()
-        yesterday, is_outlier = preprocess_data(all_data, pollutant)
-        outlier_file(is_outlier, pollutant)
+        yesterday, is_outlier, is_out_minmax = preprocess_data(all_data, pollutant)
+        outlier_file(is_outlier, pollutant, is_out_minmax)
         predictions = generate_predictions(yesterday, pollutant)
         metrics = load_metric(pollutant)
-        
         
 
 
