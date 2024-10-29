@@ -4,6 +4,7 @@ import pickle
 import numpy as np
 import os
 import sys
+from uploading_metric import GenerateMetrics
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from processing_deployment import ProcessingDeployment
 sys.path.append(os.getcwd())
@@ -107,84 +108,12 @@ def outlier_file(is_outlier, pollutant):
             new_row.to_csv(path, index=False)
         else:
             new_row.to_csv(path, mode='a', index=False, header=False)
-            
-def generate_metric(pollutant):
-    
-    path = os.path.join(os.getcwd(), 'app','data', f'metrics_results_{pollutant}.csv')
-    
-    # Load predictions and actual values
-    df = pd.read_csv(os.path.join(os.getcwd(), 'app','data',f'predictions_{pollutant}.csv') )
-    actual_values = pd.read_csv(os.path.join(os.getcwd(), 'app','data','merged.csv') )
-    
-    # Take the last 100 days of data
-    actual_values = actual_values.tail(100)
-    df = df.tail(100)
-    
-    
-    # Prepare actual values DataFrame
-    actual_values = actual_values[['date', pollutant]]
-    actual_values['date'] = pd.to_datetime(actual_values['date'])
-    actual_values['date'] = actual_values['date'].dt.date
-    actual_values.index = actual_values['date']  # Set index for easier access
 
-    # Prepare predictions DataFrame
-    df['predicted_on'] = pd.to_datetime(df['predicted_on'])
-    df['predicted_on'] = df['predicted_on'].dt.date
-    df['date'] = pd.to_datetime(df['date'])
-    df['date'] = df['date'].dt.date
-    
-    # Load existing metrics if available
-    try:
-        metrics_df = pd.read_csv(path) 
-        existing_dates = set(pd.to_datetime(metrics_df['date']).dt.date)  # Extract existing dates
-    except FileNotFoundError:
-        metrics_df = pd.DataFrame(columns=['date', 'MSE', 'MAE', 'R2'])  # Create an empty DataFrame if not found
-        existing_dates = set()
-
-    daily_metric = {}
-
-    for date in df['predicted_on'].unique():
-        # Check if the date is already in the existing metrics
-        if date in existing_dates:
-            continue  # Skip already processed dates
-        
-        current_pred = df[df['predicted_on'] <= date]
-        truth = []
-        predictions = []
-
-        # Compare prediction to truth
-        for pred_date, group in current_pred.groupby('date'):
-            actual_value = actual_values[actual_values['date'] == pred_date]
-            if actual_value.empty:
-                continue
-            
-            actual_values_group = actual_value[pollutant].values[0] * np.ones(len(group))
-            
-            truth.extend(actual_values_group)
-            predictions.extend(group[pollutant])
-                
-        # Compute metrics only if we have truth and predictions
-        if truth and predictions:
-            mse = mean_squared_error(truth, predictions)
-            mae = mean_absolute_error(truth, predictions)
-            r2 = r2_score(truth, predictions)
-                
-            # Store results
-            daily_metric[date] = [mse, mae, r2]
-
-    # Convert the daily metric results into a DataFrame
-    metrics_df = pd.DataFrame.from_dict(daily_metric, orient='index', columns=['MSE', 'MAE', 'R2'])
-    metrics_df.reset_index(inplace=True)
-    metrics_df.rename(columns={'index': 'date'}, inplace=True)
-    
-    # Save the updated metrics back to the CSV file
-    if not os.path.exists(path):
-        metrics_df.to_csv(path, index=False)
-    else:
-        metrics_df.to_csv(path, mode='a', header=False, index=False)
-
-    return metrics_df
-
+def load_metric(pollutant):
+    root = os.getcwd()
+    scaler_path=os.path.join(root, 'models', 'scaler')
+    metric = GenerateMetrics(scaler_path, root, 'NO2')
+    metric.generate_metric('NO2')
 
 def updating_files(pollutant):
 
@@ -199,7 +128,7 @@ def updating_files(pollutant):
         yesterday, is_outlier = preprocess_data(all_data, pollutant)
         outlier_file(is_outlier, pollutant)
         predictions = generate_predictions(yesterday, pollutant)
-        metrics = generate_metric(pollutant)
+        metrics = load_metric(pollutant)
         
         
 
