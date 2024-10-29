@@ -21,6 +21,7 @@ jobs:
         run: |
           git config --local user.name "GitHub Action"
           git config --local user.email "action@github.com"
-          git add app/
+          cd app
+          git add .
           git commit -m "Updating  HuggingFace interface" || echo "No changes to commit"
           git push --force https://Juliabelloni:${{ secrets.HF_API_TOKEN }}@huggingface.co/spaces/Juliabelloni/weather-forecasting.git HEAD:main 
