@@ -18,6 +18,7 @@ jobs:
       - name: Create or switch to app-only branch
         run: |
           git checkout app-only || git checkout --orphan app-only
+          find . -mindepth 1 -maxdepth 1 ! -name 'app' -exec rm -rf {} +
           git add app/
           git commit -m "Update app-only branch with app folder content" || echo "No changes to commit"
 
