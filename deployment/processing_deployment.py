@@ -10,7 +10,17 @@ import pickle
 model_root = os.path.join(os.getcwd(), 'models')
 
 def ensure_dir_exists(file_path):
-    """Ensures the directory exists for the given file path."""
+    
+    """
+    Ensures that the directory path for a given file exists.
+    
+    If the directory does not exist, it is created.
+    
+    Parameters
+    ----------
+    file_path : str
+        The path of the file whose directory should be ensured.
+    """
     dir_name = os.path.dirname(file_path)
     if not os.path.exists(dir_name):
         os.makedirs(dir_name)
@@ -26,15 +36,11 @@ class ProcessingDeployment():
         leading and trailing whitespace.
         """
         
-        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        #self._raw = raw_data
-        #self._raw.columns = self._raw.columns.str.strip()
         self.pca_model_file = f'{pca_model_file}_{feature_name}.pkl'
         self.scaler_file = f'{scaler_file}_{feature_name}.pkl'
         self.feature = feature_name
         with open(self.scaler_file, 'rb') as file:
-            file_header = file.read(100)  # Read the first few bytes to inspect the file type
-
+            file_header = file.read(100)  
 
     def split(self, df:pd.DataFrame, train: int = 70, eval: int = 20, test: int = 10)-> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """
@@ -468,34 +474,37 @@ class ProcessingDeployment():
             return truncated_df, labels   
     
     def feature_engineering_pipeline(self, df: pd.DataFrame, train:bool=False) -> pd.DataFrame:
+       
         """
         A pipeline for feature engineering for the given DataFrame and feature.
+
         This pipeline does the following:
         1. Drop columns that are not needed
-        2. Remove outliers
-        3. Drop features that are too correlated or not relevant
-        4. Handle missing values
-        5. Add rolling averages
-        6. Add lagging features
-        7. Add lagged averages
-        8. Normalise the data
-        9. Add season
-        10. Add holiday
-        11. Drop the 'date' column
-        12. Convert categorical columns to one-hot encoding
-        13. Perform a PCA on the features
+        2. Drop features that are too correlated or not relevant
+        3. Handle missing values
+        4. Add rolling averages
+        5. Add lagging features
+        6. Add lagged averages
+        7. Normalise the data
+        8. Add season
+        9. Add holiday
+        10. Drop the 'date' column
+        11. Convert categorical columns to one-hot encoding
+        12. Perform a PCA on the features
+
         Parameters
         ----------
         df : pd.DataFrame
             The DataFrame to apply the pipeline to.
-        feature : str
-            The feature to use in the pipeline.
         train : bool, default = False
             Whether this is the training DataFrame.
+
         Returns
         -------
         pd.DataFrame
             The DataFrame after applying the pipeline.
+        int
+            The number of rows with values outside the range [0, 1] after normalising.
         """
         target_columns = ['NO2', 'O3']
         print(f"Before feature_engineering_pipeline: {len(df)}")
@@ -504,9 +513,6 @@ class ProcessingDeployment():
         # Drop columns that are not needed
         df = df.drop(['timestamp_measured', 'YYYYMMDD', '# STN', 'benzeen'], axis=1)
         
-        # Remove outliers
-        # df = self.remove_outliers_with_extreme_event_detection(df, threshold=3)
-        # print(f"After removing the outliers: {len(df)}")
 
         # Remove features that are too coorelated or not relevant
         df.columns = df.columns.str.strip()

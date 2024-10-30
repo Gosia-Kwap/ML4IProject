@@ -8,7 +8,7 @@ from sklearn.preprocessing import MinMaxScaler as MinM
 import os
 import pickle
 
-def ensure_dir_exists(file_path):
+def ensure_dir_exists(file_path: str):
     """Ensures the directory exists for the given file path."""
     dir_name = os.path.dirname(file_path)
     if not os.path.exists(dir_name):

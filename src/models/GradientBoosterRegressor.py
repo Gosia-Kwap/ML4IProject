@@ -5,8 +5,30 @@ from sklearn.metrics import mean_absolute_error
 import numpy as np
 from sklearn.metrics import make_scorer
 from src.models.MachineLearningCV import MachineLearningCV
+import pandas as pd
 
-def huber_loss(y_true, y_pred, delta=1.0):
+def huber_loss(y_true: np.array, y_pred:np.array, delta:int=1.0):
+    
+    """
+    Calculate the Huber loss between true and predicted values.
+    
+    The Huber loss is less sensitive to outliers in data than squared error loss. 
+    It is defined as squared error for small errors and linear error for large errors.
+    
+    Parameters
+    ----------
+    y_true : array
+        The array of true values.
+    y_pred : array
+        The array of predicted values.
+    delta : float, optional
+        The threshold at which to switch between squared and linear loss, by default 1.0.
+        
+    Returns
+    -------
+    float
+        The mean Huber loss value.
+    """
     error = y_true - y_pred
     is_small_error = np.abs(error) <= delta
     squared_loss = 0.5 * np.square(error)
@@ -15,7 +37,20 @@ def huber_loss(y_true, y_pred, delta=1.0):
 
 
 class GradientBoostingRegressorCV(MachineLearningCV):
-    def __init__(self, n_iter=10, loss='huber', param_dist=None):
+    def __init__(self, n_iter:int=10, loss:str='huber', param_dist:dict=None):
+        """
+        Initializes the GradientBoostingRegressorCV class with specified parameters.
+
+        Parameters
+        ----------
+        n_iter : int, optional
+            The number of parameter settings that are sampled in the randomized search, by default 10.
+        loss : str, optional
+            The loss function to be optimized, by default 'huber'.
+        param_dist : dict, optional
+            The dictionary with parameters names (string) as keys and lists of parameter settings to try as values,
+            by default None, which uses a predefined parameter grid.
+        """
         super().__init__(n_iter=n_iter)
         self.base_model = MultiOutputRegressor(GradientBoostingRegressor(loss=loss))
         
@@ -33,7 +68,28 @@ class GradientBoostingRegressorCV(MachineLearningCV):
             }
     
     
-    def walk_forward_validation(self, X, y, n_train, n_val):
+    def walk_forward_validation(self, X: pd.DataFrame, y: pd.Series, n_train: int, n_val: int):
+        """
+        Perform walk-forward validation on the given data.
+
+        Parameters
+        ----------
+        X : pandas.DataFrame
+            The feature data.
+        y : pandas.Series
+            The target data.
+        n_train : int
+            The number of training samples.
+        n_val : int
+            The number of validation samples.
+
+        Returns
+        -------
+        predictions : list
+            A list of predictions for each validation set.
+        mae_values : list
+            A list of MAE values for each validation set.
+        """
         model = self.base_model
         tscv = TimeSeriesSplit(n_splits=3)
         mae_values = [] 

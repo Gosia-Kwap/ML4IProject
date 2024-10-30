@@ -16,6 +16,16 @@ class Evaluator:
     def __init__(self):
         pass
     def _print_mse(self, trainY, testY, train_predict, test_predict):
+        """
+        Prints the root mean squared error (RMSE) of the model predictions 
+        for the training and test datasets.
+        
+        Parameters:
+        trainY (numpy array): The true labels of the training data.
+        testY (numpy array): The true labels of the test data.
+        train_predict (numpy array): The predicted labels of the training data.
+        test_predict (numpy array): The predicted labels of the test data.
+        """
         trainY_flat = trainY.reshape(-1, trainY.shape[-1])
         train_predict_flat = train_predict.reshape(-1, train_predict.shape[-1])
         
@@ -31,11 +41,32 @@ class Evaluator:
 
     def _r2_metric(self, y_true, y_pred):
         
+        """
+        Computes the R2 score of the model predictions, given the true labels and the predicted labels.
+        
+        Parameters:
+        y_true (numpy array): The true labels of the data.
+        y_pred (numpy array): The predicted labels of the data.
+        
+        Returns:
+        float: The R2 score of the model predictions.
+        """
         ss_res = tf.reduce_sum(tf.square(y_true - y_pred))
         ss_tot = tf.reduce_sum(tf.square(y_true - tf.reduce_mean(y_true)))
         return 1 - ss_res / (ss_tot + tf.keras.backend.epsilon())
 
     def plot_loss(self, history):
+        """
+        Plots the training and validation loss over epochs from the model's history.
+
+        Parameters:
+        history : History object
+            The history object returned by the `fit` method of a Keras model, containing
+            the loss values for each epoch during training and validation.
+
+        Returns:
+        None
+        """
         plt.figure(figsize=(10, 5))
         plt.plot(history.history['loss'], label='Training Loss')
         plt.plot(history.history['val_loss'], label='Validation Loss')
@@ -47,6 +78,26 @@ class Evaluator:
         plt.show()
 
     def evaluate(self, model, x_train, y_train, x_test, y_test, feature):
+        """
+        Evaluates the given model on the given data and plots the predictions vs the true values.
+
+        Parameters:
+        model : Keras model
+            The model to evaluate.
+        x_train : numpy array
+            The training data.
+        y_train : numpy array
+            The training labels.
+        x_test : numpy array
+            The test data.
+        y_test : numpy array
+            The test labels.
+        feature : str
+            The name of the feature that is being predicted.
+
+        Returns:
+        None
+        """
         plot = Plotter()
         y_train_pred = model.predict(x_train)
         y_test_pred = model.predict(x_test)

@@ -13,6 +13,15 @@ sys.path.append(os.getcwd())
 from src.data.loading_pipeline import loading_pipeline
 
 def fetch_data(): 
+    """
+    This function fetches data from the APIs and updates the merged csv file.
+    
+    Parameters:
+    None
+    
+    Returns:
+    pd.DataFrame: The updated merged DataFrame
+    """
     weth_station_id = "260"
     station_ids = ['NL10636', 'NL10639', 'NL10643']
     yesterday = dt.datetime.today() - dt.timedelta(days=2)
