@@ -59,7 +59,7 @@ jobs:
         run: |
           git pull
           git lfs install
-          git lfs migrate import --include="*.csv, *.pkl" --yes --everything
+          git lfs migrate import --include="*.csv, *.pkl, *.joblib" --yes --everything
       - name: Push to hub
         env:
           HF_TOKEN: ${{ secrets.HF_API_TOKEN }}
