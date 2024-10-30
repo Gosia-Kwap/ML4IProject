@@ -37,14 +37,14 @@ jobs:
       #   run: |
       #     python deployment/updating_files.py
 
-      - name: Commit and push prediction CSV to repository
-        run: |
-          git config --local user.email "action@gmail.com"
-          git config --local user.name "GitHub Action"
-          git pull
-          git add app/
-          git commit -m "Update fetched data" || echo "No changes to commit"
-          git push origin main
+      # - name: Commit and push prediction CSV to repository
+      #   run: |
+      #     git config --local user.email "action@gmail.com"
+      #     git config --local user.name "GitHub Action"
+      #     git pull
+      #     git add app/
+      #     git commit -m "Update fetched data" || echo "No changes to commit"
+      #     git push origin main
 
   push-to-hf:
     runs-on: ubuntu-latest
