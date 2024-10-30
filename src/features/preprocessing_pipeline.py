@@ -27,7 +27,7 @@ def preprocessing_pipeline() -> None:
 
 
     # Split Data
-    testing_months = [4, 7, 10, 12]
+    testing_months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     dataNO2 = data.copy()
     dataO3 = data.copy()
     trainNO2, evalNO2, testNO2 = preprocess_NO2.split(dataNO2)
@@ -48,12 +48,12 @@ def preprocessing_pipeline() -> None:
     testO3 = testO3.loc[testO3.index.month.isin(testing_months)]    
 
     # Save in .csv file
-    trainNO2.to_csv(root + os.path.join('\data', 'processed', 'trainNO2.csv'), index=True)
-    evalNO2.to_csv(root + os.path.join('\data', 'processed', 'evalNO2.csv'), index=True)
-    testNO2.to_csv(root + os.path.join('\data', 'processed', 'testNO2.csv'), index=True)
-    trainO3.to_csv(root + os.path.join('\data', 'processed', 'trainO3.csv'), index=True)
-    evalO3.to_csv(root + os.path.join('\data', 'processed', 'evalO3.csv'), index=True)
-    testO3.to_csv(root + os.path.join('\data', 'processed', 'testO3.csv'), index=True)
+    trainNO2.to_csv(os.path.join(root, 'data', 'processed', 'trainNO2.csv'), index=True)
+    evalNO2.to_csv(os.path.join(root, 'data', 'processed', 'evalNO2.csv'), index=True)
+    testNO2.to_csv(os.path.join(root, 'data', 'processed', 'testNO2.csv'), index=True)
+    trainO3.to_csv(os.path.join(root, 'data', 'processed', 'trainO3.csv'), index=True)
+    evalO3.to_csv(os.path.join(root, 'data', 'processed', 'evalO3.csv'), index=True)
+    testO3.to_csv(os.path.join(root, 'data', 'processed', 'testO3.csv'), index=True)
     print('Data Preprocessed and Saved')
 
 
