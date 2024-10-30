@@ -57,10 +57,11 @@ jobs:
 
       - name: Pull
         run: |
-          git checkout gosia/trigger
           git pull
           git lfs install
           git lfs migrate import --include="*.csv, *.pkl, *.joblib" --yes --everything
+          git rm --cached deployment/push_to_hf.py
+          git rm --cached .env
 
       - name: Push to hub
         env:
