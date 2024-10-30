@@ -549,10 +549,13 @@ class ProcessingDeployment():
         df[bool_cols] = df[bool_cols].astype(int)
         
         df_for_pca = df.copy()
+
+        numeric_df = df.select_dtypes(include=[np.number])
+        is_out_minmax = ((numeric_df < 0) | (numeric_df > 1)).sum().sum()
         
         # Perform a PCA on the features
         df_for_pca = self.perform_pca(df_for_pca, n_components=14, train=train)
         print(f"After PCA: {len(df)}")
         df_for_pca.index = df.index
         
-        return df_for_pca
+        return df_for_pca, is_out_minmax

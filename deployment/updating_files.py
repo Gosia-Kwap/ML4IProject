@@ -4,12 +4,14 @@ import pickle
 import numpy as np
 import os
 import sys
+from uploading_metric import GenerateMetrics
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from processing_deployment import ProcessingDeployment
 sys.path.append(os.getcwd())
 from src.data.loading_pipeline import loading_pipeline
 
-df = pd.read_csv(os.path.join(os.getcwd(),'deployment','merged.csv'))
+path_merge = os.path.join(os.getcwd(),'app','data','merged.csv')
+df = pd.read_csv(path_merge)
 df['date'] = pd.to_datetime(df['date'])
 
 pollutants = ['NO2', 'O3']
@@ -21,8 +23,7 @@ def fetch_data():
     yesterday = dt.datetime.today() - dt.timedelta(days=2)
     yesterday = yesterday.replace(hour=23, minute=0, second=0)
 
-    path=os.path.join(os.getcwd(),'deployment','merged.csv')
-    df = pd.read_csv(path)
+    df = pd.read_csv(path_merge)
     df['date'] = pd.to_datetime(df['date'])
 
     
@@ -37,9 +38,9 @@ def fetch_data():
         # append to raw csv
         benz_idx = df.columns.get_loc('benzeen')
         data.insert(benz_idx, 'benzeen', np.nan)
-        data.to_csv(path, mode='a', index= False, header=False)
+        data.to_csv(path_merge, mode='a', index= False, header=False)
         
-    return pd.read_csv(path)
+    return pd.read_csv(path_merge)
 
 
 def preprocess_data(data, pollutant):
@@ -47,10 +48,10 @@ def preprocess_data(data, pollutant):
     pca_path=os.path.join(os.getcwd(), 'models', 'pca_model')
     scaler_path=os.path.join(os.getcwd(), 'models', 'scaler')
     processing  = ProcessingDeployment(pollutant,pca_model_file=pca_path, scaler_file=scaler_path)
-    processed = processing.feature_engineering_pipeline(data.iloc[-7:], train = False)
+    processed, is_out_minmax = processing.feature_engineering_pipeline(data.iloc[-7:], train = False)
     is_outlier = processing.outliers_with_extreme_event_detection(data)
     
-    return processed.iloc[[-1]], is_outlier
+    return processed.iloc[[-1]], is_outlier, is_out_minmax>0
 
 
 def load_model(pollutant):
@@ -82,7 +83,7 @@ def revert_normalisation(data, pollutant):
 
 def generate_predictions(yesterday, pollutant):
     
-    path = os.path.join(os.getcwd(),'deployment', f'predictions_{pollutant}.csv')
+    path = os.path.join(os.getcwd(),'app','data', f'predictions_{pollutant}.csv')
     dates = pd.date_range(start=dt.date.today(), periods=3, freq='D')
     rf_model = load_model(pollutant)
     new_predictions = rf_model.predict(yesterday)
@@ -94,11 +95,11 @@ def generate_predictions(yesterday, pollutant):
     return pd.read_csv(path)
 
 
-def outlier_file(is_outlier, pollutant):
+def outlier_file(is_outlier, pollutant, is_out_minmax):
     
     today = dt.datetime.today().date()
-    new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier]})
-    path = os.path.join(os.getcwd(), 'deployment',f'outliers_{pollutant}.csv')
+    new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier], f'is_out_minmax_{pollutant}':is_out_minmax })
+    path = os.path.join(os.getcwd(), 'app','data',f'outliers_{pollutant}.csv')
     file = pd.read_csv(path)
     file['date']=pd.to_datetime(file['date'])
     if not(file['date'].iloc[-1].date() == today):
@@ -107,88 +108,16 @@ def outlier_file(is_outlier, pollutant):
             new_row.to_csv(path, index=False)
         else:
             new_row.to_csv(path, mode='a', index=False, header=False)
-            
-def generate_metric(pollutant):
-    
-    path = os.path.join(os.getcwd(), 'deployment', f'metrics_results_{pollutant}.csv')
-    
-    # Load predictions and actual values
-    df = pd.read_csv(os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') )
-    actual_values = pd.read_csv(os.path.join(os.getcwd(), 'deployment','merged.csv') )
-    
-    # Take the last 100 days of data
-    actual_values = actual_values.tail(100)
-    df = df.tail(100)
-    
-    
-    # Prepare actual values DataFrame
-    actual_values = actual_values[['date', pollutant]]
-    actual_values['date'] = pd.to_datetime(actual_values['date'])
-    actual_values['date'] = actual_values['date'].dt.date
-    actual_values.index = actual_values['date']  # Set index for easier access
 
-    # Prepare predictions DataFrame
-    df['predicted_on'] = pd.to_datetime(df['predicted_on'])
-    df['predicted_on'] = df['predicted_on'].dt.date
-    df['date'] = pd.to_datetime(df['date'])
-    df['date'] = df['date'].dt.date
-    
-    # Load existing metrics if available
-    try:
-        metrics_df = pd.read_csv(path) 
-        existing_dates = set(pd.to_datetime(metrics_df['date']).dt.date)  # Extract existing dates
-    except FileNotFoundError:
-        metrics_df = pd.DataFrame(columns=['date', 'MSE', 'MAE', 'R2'])  # Create an empty DataFrame if not found
-        existing_dates = set()
-
-    daily_metric = {}
-
-    for date in df['predicted_on'].unique():
-        # Check if the date is already in the existing metrics
-        if date in existing_dates:
-            continue  # Skip already processed dates
-        
-        current_pred = df[df['predicted_on'] <= date]
-        truth = []
-        predictions = []
-
-        # Compare prediction to truth
-        for pred_date, group in current_pred.groupby('date'):
-            actual_value = actual_values[actual_values['date'] == pred_date]
-            if actual_value.empty:
-                continue
-            
-            actual_values_group = actual_value[pollutant].values[0] * np.ones(len(group))
-            
-            truth.extend(actual_values_group)
-            predictions.extend(group[pollutant])
-                
-        # Compute metrics only if we have truth and predictions
-        if truth and predictions:
-            mse = mean_squared_error(truth, predictions)
-            mae = mean_absolute_error(truth, predictions)
-            r2 = r2_score(truth, predictions)
-                
-            # Store results
-            daily_metric[date] = [mse, mae, r2]
-
-    # Convert the daily metric results into a DataFrame
-    metrics_df = pd.DataFrame.from_dict(daily_metric, orient='index', columns=['MSE', 'MAE', 'R2'])
-    metrics_df.reset_index(inplace=True)
-    metrics_df.rename(columns={'index': 'date'}, inplace=True)
-    
-    # Save the updated metrics back to the CSV file
-    if not os.path.exists(path):
-        metrics_df.to_csv(path, index=False)
-    else:
-        metrics_df.to_csv(f'metrics_results_{pollutant}.csv', mode='a', header=False, index=False)
-
-    return metrics_df
-
+def load_metric(pollutant):
+    root = os.getcwd()
+    scaler_path=os.path.join(root, 'models', 'scaler')
+    metric = GenerateMetrics(scaler_path, root, pollutant)
+    metric.generate_metric('NO2')
 
 def updating_files(pollutant):
 
-    prediction_path = os.path.join(os.getcwd(), 'deployment',f'predictions_{pollutant}.csv') 
+    prediction_path = os.path.join(os.getcwd(), 'app','data',f'predictions_{pollutant}.csv') 
     predictions = pd.read_csv(prediction_path)
     predictions['date'] = pd.to_datetime(predictions['date'])
     tomorrow = dt.datetime.today().date()
@@ -196,11 +125,10 @@ def updating_files(pollutant):
     # if prediction is not up to date
     if not (predictions['date'].dt.date.iloc[-3]==tomorrow):
         all_data = fetch_data()
-        yesterday, is_outlier = preprocess_data(all_data, pollutant)
-        outlier_file(is_outlier, pollutant)
+        yesterday, is_outlier, is_out_minmax = preprocess_data(all_data, pollutant)
+        outlier_file(is_outlier, pollutant, is_out_minmax)
         predictions = generate_predictions(yesterday, pollutant)
-        metrics = generate_metric(pollutant)
-        
+        metrics = load_metric(pollutant)
         
 
 

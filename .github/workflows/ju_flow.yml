@@ -1,0 +1,30 @@
+name: hf push
+on:
+  # push:
+  #   branches: [main]
+
+  # To run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  sync-to-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0  # Fetch all history for all branches
+          
+      - name: Create or switch to app-only branch
+        run: |
+          git checkout app-only || git checkout --orphan app-only
+          find . -mindepth 1 -maxdepth 1 ! -name 'app' -exec rm -rf {} +
+          git add app/
+          git commit -m "Update app-only branch with app folder content" || echo "No changes to commit"
+
+      - name: Push app-only branch to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_API_TOKEN }}
+        run: |
+           git push --force https://Juliabelloni:${{ secrets.HF_API_TOKEN }}@huggingface.co/spaces/Juliabelloni/weather-forecasting.git app-only:main
+
