@@ -33,9 +33,9 @@ jobs:
         run: |
           pip install -r requirements.txt
 
-      - name: Run fetch script
-        run: |
-          python deployment/updating_files.py
+      # - name: Run fetch script
+      #   run: |
+      #     python deployment/updating_files.py
 
       - name: Commit and push prediction CSV to repository
         run: |
@@ -48,7 +48,7 @@ jobs:
 
   push-to-hf:
     runs-on: ubuntu-latest
-    needs: fetch-data 
+    # needs: fetch-data 
 
     steps:
       - uses: actions/checkout@v3
