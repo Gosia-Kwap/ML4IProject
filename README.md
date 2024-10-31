@@ -1,3 +1,14 @@
+---
+title: Weather Forecasting
+emoji: 📈
+colorFrom: gray
+colorTo: green
+sdk: docker
+app_file: app/app_visualise_data.py
+pinned: false
+short_description: weather forecasting app for city of Utrecht
+---
+
 # Monitoring and Forecasting Air Pollution in Utrecht using Machine Learning
 
 This is the repository for air pollution forecasting for the Machine Learning for Industry course. 
