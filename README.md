@@ -35,15 +35,14 @@ Here's how you can start using our app!
 
 ### Local Setup
 
-Both the application and the models have their own virtual environments. To use the model for prediction, simply set up a venv of your choice and download the requrements.
-For the application, fisrt change the directory to `app`, then create a venv for the application and intall its dependencies from `requirements.txt`
+Both the application and the models have their own virtual environments. To use the model for prediction, simply set up a virtual environment of your choice and download the requirements from `requirements.txt`.
+For the application, fisrt change the directory to `app`, then create a venv for the application and install its dependencies from `requirements_app.txt`
 
 ### Docker Setup
 
 1. Clone the repository
 ```bash
 git clone https://github.com/Gosia-Kwap/ML4IProject.git
-cd app
 ```
 2. Adjust the permission for the websocket
  In the `Dockerfile`, replace the hugging face id with `localhost:7860` in the following line:
@@ -61,5 +60,3 @@ docker build -t pollution-monitoring-app .
 ```bash
 docker run -p 7860:7860 pollution-monitoring-app
 ```
-
-The app is also available on [Hugging Face](https://huggingface.co/spaces/Juliabelloni/weather-forecasting)
