@@ -5,6 +5,21 @@ from src.models.MachineLearningCV import MachineLearningCV
 
 class RFRWalkForwardCV(MachineLearningCV):
     def __init__(self, n_iter=100, n_estimators=100, bootstrap=False, param_dist=None):
+        """
+        Initialize the RFRWalkForwardCV class with specified parameters.
+
+        Parameters
+        ----------
+        n_iter : int, optional
+            The number of parameter settings that are sampled in the randomized search, by default 100.
+        n_estimators : int, optional
+            The number of trees in the forest, by default 100.
+        bootstrap : bool, optional
+            Whether bootstrap samples are used when building trees, by default False.
+        param_dist : dict, optional
+            The dictionary with parameters names (string) as keys and lists of parameter settings to try as values,
+            by default None, which uses a predefined parameter grid.
+        """
         super().__init__(n_iter=n_iter)
         self.base_model = RandomForestRegressor(n_estimators=n_estimators, bootstrap=bootstrap)
         

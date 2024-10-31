@@ -5,11 +5,22 @@ class Logs:
         pass
 
     def load_logs(self, info_str: str = None , debug_str: str = None) -> None:
-        # weather -> only once
-        # pollution every station iterates
+        """
+        Sets up the logging configuration and logs the given info and debug strings.
+
+        Parameters
+        ----------
+        info_str : str, optional
+            The string to log at the INFO level. Default is None.
+        debug_str : str, optional
+            The string to log at the DEBUG level. Default is None.
+
+        Notes
+        -----
+        The log file is created in the "logs" directory in the current working
+        directory. The log file is named "loading_data.log".
+        """
         cwd = os.getcwd()
-        #root = os.path.dirname(os.path.dirname(cwd))
-        #root = (os.path.dirname(cwd)) # when running it from deployment
         
         log_file = os.path.join(cwd, "logs", "loading_data.log")
 

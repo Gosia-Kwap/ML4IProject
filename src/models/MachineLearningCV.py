@@ -11,6 +11,25 @@ class MachineLearningCV(ABC):
         self.best_params = None
 
     def hyperparameter_tuning(self, X_train, y_train, scoring='neg_mean_squared_error'):
+        """
+        Perform global hyperparameter tuning on the full training set
+        using Randomized Search with a TimeSeriesSplit cross-validation
+        strategy.
+
+        Parameters
+        ----------
+        X_train : array-like of shape (n_samples, n_features)
+            The feature data of the training set.
+        y_train : array-like of shape (n_samples,)
+            The target data of the training set.
+        scoring : str, optional
+            The evaluation metric to be optimized by the search. Defaults
+            to 'neg_mean_squared_error'.
+
+        Returns
+        -------
+        None
+        """
         tscv = TimeSeriesSplit(n_splits=3)
         search_cv = RandomizedSearchCV(estimator=self.base_model,
                                        param_distributions=self.param_dist,
@@ -26,6 +45,28 @@ class MachineLearningCV(ABC):
         self.base_model.set_params(**self.best_params)
 
     def walk_forward_validation(self, X, y, n_train, n_val):
+        """
+        Perform walk-forward validation on the given data using the best hyperparameters found
+        in the hyperparameter tuning step.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            The feature data.
+        y : array-like of shape (n_samples,)
+            The target data.
+        n_train : int
+            The number of training samples.
+        n_val : int
+            The number of validation samples.
+
+        Returns
+        -------
+        predictions : list
+            A list of predictions for each validation set.
+        mse_values : list
+            A list of mean squared error (MSE) values for each validation set.
+        """
         mse_values = [] 
         predictions = []
         if self.best_params is not None:
@@ -57,9 +98,36 @@ class MachineLearningCV(ABC):
         return predictions, mse_values
     
     def fit(self, X, y):
+        """
+        Fit the base model to the provided data.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            The feature data to train the model.
+        y : array-like of shape (n_samples,)
+            The target data corresponding to the training samples.
+
+        Returns
+        -------
+        None
+        """
         self.base_model.fit(X, y)
         
     def predict(self, X):
+        """
+        Make predictions on the given feature data.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            The feature data to make predictions on.
+
+        Returns
+        -------
+        predictions : array-like of shape (n_samples,)
+            The predicted values for the given feature data.
+        """
         return self.base_model.predict(X)
 
     

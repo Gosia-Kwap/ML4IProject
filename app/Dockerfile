@@ -5,10 +5,10 @@ FROM python:3.10-slim
 WORKDIR /code
 
 # Copy the requirements.txt file into the container
-COPY ./requirements.txt /code/requirements.txt
+COPY ./requirements_app.txt /code/requirements_app.txt
 
 # Install any necessary dependencies
-RUN pip install --no-cache-dir --upgrade -r /code/requirements.txt
+RUN pip install --no-cache-dir --upgrade -r /code/requirements_app.txt
 
 # Set MPLCONFIGDIR to avoid permission issues for matplotlib
 ENV MPLCONFIGDIR=/tmp/.matplotlib

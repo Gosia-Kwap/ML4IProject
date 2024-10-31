@@ -18,14 +18,23 @@ pollutants = ['NO2', 'O3']
 
  
 def fetch_data(): 
+    
+    """
+    This function fetches data from the APIs and updates the merged csv file.
+    
+    Parameters:
+    None
+    
+    Returns:
+    pd.DataFrame: The updated merged DataFrame
+    """
     weth_station_id = "260"
     station_ids = ['NL10636', 'NL10639', 'NL10643']
+    
     yesterday = dt.datetime.today() - dt.timedelta(days=2)
     yesterday = yesterday.replace(hour=23, minute=0, second=0)
-
     df = pd.read_csv(path_merge)
     df['date'] = pd.to_datetime(df['date'])
-
     
     if not(df['date'].dt.date.iloc[-1] == yesterday.date()):
        
@@ -40,11 +49,25 @@ def fetch_data():
         data.insert(benz_idx, 'benzeen', np.nan)
         data.to_csv(path_merge, mode='a', index= False, header=False)
         
+
     return pd.read_csv(path_merge)
 
 
-def preprocess_data(data, pollutant):
+def preprocess_data(data: pd.DataFrame, pollutant: str = 'NO2'):
     
+    """
+    Preprocesses the last 7 days of data for prediction.
+    
+    Parameters:
+    data (pd.DataFrame): The DataFrame of data to preprocess
+    pollutant (str): The name of the pollutant to preprocess
+    
+    Returns:
+    tuple: A tuple of (pd.DataFrame, bool, bool)
+        The first element is the last day of the preprocessed data
+        The second element is a boolean indicating if the data is an outlier
+        The third element is a boolean indicating if the data is outside the min-max range
+    """
     pca_path=os.path.join(os.getcwd(), 'models', 'pca_model')
     scaler_path=os.path.join(os.getcwd(), 'models', 'scaler')
     processing  = ProcessingDeployment(pollutant,pca_model_file=pca_path, scaler_file=scaler_path)
@@ -54,8 +77,20 @@ def preprocess_data(data, pollutant):
     return processed.iloc[[-1]], is_outlier, is_out_minmax>0
 
 
-def load_model(pollutant):
+def load_model(pollutant: str = 'NO2'):
     
+    """
+    Loads a saved model from a pickle file.
+    
+    Parameters:
+    pollutant (str): The name of the pollutant to load the model for. Defaults to 'NO2'.
+    
+    Returns:
+    model: The loaded model.
+    
+    Raises:
+    FileNotFoundError: If the model file does not exist.
+    """
     model_path = os.path.join(os.getcwd(), 'models', f'random_forest_{pollutant}.pkl')
     if os.path.exists(model_path):
         with open(model_path, 'rb') as f:
@@ -65,7 +100,18 @@ def load_model(pollutant):
         raise FileNotFoundError(f"model file '{model_path}' not found")
     
     
-def revert_normalisation(data, pollutant):
+def revert_normalisation(data: pd.DataFrame, pollutant: str = 'NO2'):
+    
+    """
+    Revert normalisation of the given pollutant in the given DataFrame.
+    
+    Parameters:
+    data (pd.DataFrame): The DataFrame containing the normalised pollutant values
+    pollutant (str): The name of the pollutant to revert normalisation for. Defaults to 'NO2'.
+    
+    Returns:
+    pd.DataFrame: The DataFrame with the pollutant values reverted to their original scale
+    """
     
     scaler_path = os.path.join(os.getcwd(), 'models', f'scaler_{pollutant}.pkl') ## to change in normal file
     if pollutant == 'NO2':
@@ -81,8 +127,19 @@ def revert_normalisation(data, pollutant):
     return data
 
 
-def generate_predictions(yesterday, pollutant):
+def generate_predictions(yesterday: pd.DataFrame, pollutant: str = 'NO2' ):
     
+    """
+    Generate predictions for the next 3 days based on the input DataFrame.
+    
+    Parameters:
+    yesterday (pd.DataFrame): The DataFrame of the previous 7 days of data, with the last row being the most recent data point.
+    pollutant (str): The name of the pollutant to make predictions for. Defaults to 'NO2'.
+    
+    Returns:
+    pd.DataFrame: The DataFrame containing the predictions for the next 3 days, with the date column being the date of the prediction and the pollutant column being the predicted value.
+    
+    """
     path = os.path.join(os.getcwd(),'app','data', f'predictions_{pollutant}.csv')
     dates = pd.date_range(start=dt.date.today(), periods=3, freq='D')
     rf_model = load_model(pollutant)
@@ -95,7 +152,19 @@ def generate_predictions(yesterday, pollutant):
     return pd.read_csv(path)
 
 
-def outlier_file(is_outlier, pollutant, is_out_minmax):
+def outlier_file(is_outlier: bool, pollutant: str = 'NO2', is_out_minmax: bool = False):
+    
+    """
+    Saves the outlier information to a csv file.
+    
+    Parameters:
+    is_outlier (bool): Whether the data point is an outlier or not
+    pollutant (str): The name of the pollutant the outlier is for. Defaults to 'NO2'.
+    is_out_minmax (bool): Whether the data point is outside the min-max range
+    
+    Returns:
+    None
+    """
     
     today = dt.datetime.today().date()
     new_row = pd.DataFrame({'date': [today], f'is_outlier_{pollutant}': [is_outlier], f'is_out_minmax_{pollutant}':is_out_minmax })
@@ -109,14 +178,31 @@ def outlier_file(is_outlier, pollutant, is_out_minmax):
         else:
             new_row.to_csv(path, mode='a', index=False, header=False)
 
-def load_metric(pollutant):
+def load_metric(pollutant: str = 'NO2'):
+    """
+    Loads the metrics for a given pollutant.
+    
+    Parameters:
+    pollutant (str): The name of the pollutant to load the metrics for.
+    
+    Returns:
+    None
+    """
     root = os.getcwd()
     scaler_path=os.path.join(root, 'models', 'scaler')
     metric = GenerateMetrics(scaler_path, root, pollutant)
     metric.generate_metric('NO2')
 
-def updating_files(pollutant):
+def updating_files(pollutant: 'NO2'):
 
+    """
+    Updates prediction files and metrics for a given pollutant.
+
+    Parameters:
+    pollutant (str): The name of the pollutant to update predictions and metrics for.
+
+    None
+    """
     prediction_path = os.path.join(os.getcwd(), 'app','data',f'predictions_{pollutant}.csv') 
     predictions = pd.read_csv(prediction_path)
     predictions['date'] = pd.to_datetime(predictions['date'])
