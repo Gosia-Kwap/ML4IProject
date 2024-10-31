@@ -191,7 +191,7 @@ def load_metric(pollutant: str = 'NO2'):
     root = os.getcwd()
     scaler_path=os.path.join(root, 'models', 'scaler')
     metric = GenerateMetrics(scaler_path, root, pollutant)
-    metric.generate_metric('NO2')
+    metric.generate_metric(pollutant)
 
 def updating_files(pollutant: 'NO2'):
 
