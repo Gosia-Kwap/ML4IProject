@@ -59,6 +59,7 @@ jobs:
         run: |
           git checkout trigger
           git pull
+          git filter-branch --force --index-filter "git rm --cached --ignore-unmatch deployment/push_to_hf.py .env" --prune-empty --tag-name-filter cat -- --all
           git lfs install
           git lfs migrate import --include="*.csv, *.pkl, *.joblib" --yes --everything
 
