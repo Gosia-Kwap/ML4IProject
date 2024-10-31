@@ -4,7 +4,6 @@ emoji: 📈
 colorFrom: gray
 colorTo: green
 sdk: docker
-app_file: app/app_visualise_data.py
 pinned: false
 short_description: weather forecasting app for city of Utrecht
 ---
