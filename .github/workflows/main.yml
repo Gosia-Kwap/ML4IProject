@@ -58,10 +58,9 @@ jobs:
       - name: Pull
         run: |
           git pull
+          git filter-branch --force --index-filter "git rm --cached --ignore-unmatch deployment/push_to_hf.py .env" --prune-empty --tag-name-filter cat -- --all
           git lfs install
           git lfs migrate import --include="*.csv, *.pkl, *.joblib" --yes --everything
-          git rm --cached deployment/push_to_hf.py
-          git rm --cached .env
 
       - name: Push to hub
         env:
