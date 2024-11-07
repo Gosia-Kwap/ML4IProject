@@ -50,3 +50,4 @@ date,is_outlier_O3, is_out_minmax_O3
 2024-11-04,False,False
 2024-11-05,False,False
 2024-11-06,False,True
+2024-11-07,False,True
