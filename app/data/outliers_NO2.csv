@@ -62,3 +62,4 @@ date,is_outlier_NO2, is_out_minmax_NO2
 2024-11-22,False,True
 2024-11-23,False,True
 2024-11-24,True,False
+2024-11-25,False,True
