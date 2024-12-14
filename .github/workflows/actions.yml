@@ -2,8 +2,6 @@ name: fetch data
 
 on:
   workflow_dispatch: # Manually trigger the workflow
-  schedule:
-    - cron: '0 0 * * *' # At 00:00 UTC every day
 
 jobs:
   fetch_data:
